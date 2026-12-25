@@ -1,0 +1,99 @@
+[
+  {
+    "source_id": "geofabrik_osm",
+    "version": "261224",
+    "url": "https://download.geofabrik.de/russia/northwestern-fed-district/northwestern-fed-district-261224.osm.pbf",
+    "format": "osm.pbf",
+    "size_bytes": 665268898,
+    "etag": "27a732a2-66369829e9565",
+    "provider_md5": "9976c190c665629103333cc9fa14127a",
+    "license": "ODbL-1.0",
+    "coverage": "Northwestern Federal District (Geofabrik)",
+    "published_at": null,
+    "data_as_of": "2026-12-24T21:21:14Z"
+  },
+  {
+    "source_id": "worldcover",
+    "version": "2021-v200",
+    "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N57E027_Map.tif",
+    "format": "COG GeoTIFF",
+    "size_bytes": 52462986,
+    "etag": "5276bc034dfc10c4c258bbce499661f7-7",
+    "provider_md5": null,
+    "license": "CC-BY-4.0",
+    "coverage": {
+      "tile": "N57E027",
+      "bbox": [
+        27,
+        57,
+        30,
+        60
+      ]
+    },
+    "published_at": null,
+    "data_as_of": "2021"
+  },
+  {
+    "source_id": "worldcover",
+    "version": "2021-v200",
+    "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N57E030_Map.tif",
+    "format": "COG GeoTIFF",
+    "size_bytes": 48275095,
+    "etag": "9915052aa35be60908aedff72e4f19e2-6",
+    "provider_md5": null,
+    "license": "CC-BY-4.0",
+    "coverage": {
+      "tile": "N57E030",
+      "bbox": [
+        30,
+        57,
+        33,
+        60
+      ]
+    },
+    "published_at": null,
+    "data_as_of": "2021"
+  },
+  {
+    "source_id": "worldcover",
+    "version": "2021-v200",
+    "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N60E027_Map.tif",
+    "format": "COG GeoTIFF",
+    "size_bytes": 45637774,
+    "etag": "59b9d67a6559b2c2e251f7c39e4b61e5-6",
+    "provider_md5": null,
+    "license": "CC-BY-4.0",
+    "coverage": {
+      "tile": "N60E027",
+      "bbox": [
+        27,
+        60,
+        30,
+        63
+      ]
+    },
+    "published_at": null,
+    "data_as_of": "2021"
+  },
+  {
+    "source_id": "worldcover",
+    "version": "2021-v200",
+    "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N60E030_Map.tif",
+    "format": "COG GeoTIFF",
+    "size_bytes": 33435594,
+    "etag": "f2355ccee16f7cf5160b287892b8fded-4",
+    "provider_md5": null,
+    "license": "CC-BY-4.0",
+    "coverage": {
+      "tile": "N60E030",
+      "bbox": [
+        30,
+        60,
+        33,
+        63
+      ]
+    },
+    "published_at": null,
+    "data_as_of": "2021"
+  }
+]

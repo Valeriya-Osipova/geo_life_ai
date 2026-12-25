@@ -1,0 +1,18 @@
+[project]
+name = "lifemap-ai"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "h3>=4,<5",
+    "shapely>=2,<3",
+    "pyproj>=3.6,<4",
+    "psycopg[binary]>=3.2,<4",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["restart: restart the local LifeMap db and verify persistence"]
+addopts = "-m 'not restart'"

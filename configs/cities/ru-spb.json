@@ -1,0 +1,34 @@
+{
+  "config_version": 3,
+  "city_id": "ru-spb",
+  "name": "Санкт-Петербург",
+  "timezone": "Europe/Moscow",
+  "areas": [
+    {"id": "spb", "name": "Санкт-Петербург", "boundary_ref": null},
+    {"id": "murino", "name": "Мурино", "boundary_ref": null},
+    {"id": "kudrovo", "name": "Кудрово", "boundary_ref": null},
+    {"id": "bugry", "name": "Бугры", "boundary_ref": null},
+    {"id": "yanino-1", "name": "Янино-1", "boundary_ref": null},
+    {"id": "yanino-2", "name": "Янино-2", "boundary_ref": null},
+    {"id": "novoe-devyatkino", "name": "Новое Девяткино", "boundary_ref": null}
+  ],
+  "recommendation_area_ids": ["spb"],
+  "pilot_area_ids": ["spb", "murino", "kudrovo"],
+  "spatial": {
+    "storage_crs": "EPSG:4326",
+    "metric_crs_candidate": "EPSG:32636",
+    "poi_buffer_m": 3000,
+    "graph_buffer_m": 5000,
+    "h3_resolution": 9,
+    "h3_candidates": [8, 9, 10]
+  },
+  "routing": {"mode": "walking"},
+  "sources": {
+    "required": ["geofabrik_osm", "worldcover"],
+    "optional": ["overture_places", "ghsl_pop", "worldpop", "spb_open_data", "housing_prices"]
+  },
+  "basemap": {
+    "default": "none",
+    "prototype_candidate": "osm_standard"
+  }
+}
