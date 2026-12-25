@@ -1,12 +1,12 @@
 {
-  "config_version": 3,
+  "config_version": 4,
   "city_id": "ru-spb",
   "name": "Санкт-Петербург",
   "timezone": "Europe/Moscow",
   "areas": [
-    {"id": "spb", "name": "Санкт-Петербург", "boundary_ref": null},
-    {"id": "murino", "name": "Мурино", "boundary_ref": null},
-    {"id": "kudrovo", "name": "Кудрово", "boundary_ref": null},
+    {"id": "spb", "name": "Санкт-Петербург", "boundary_ref": "osm:relation:337422:319", "scope": "administrative"},
+    {"id": "murino", "name": "Мурино", "boundary_ref": "osm:relation:1657571:33", "scope": "place"},
+    {"id": "kudrovo", "name": "Кудрово", "boundary_ref": "osm:relation:2571986:33", "scope": "place"},
     {"id": "bugry", "name": "Бугры", "boundary_ref": null},
     {"id": "yanino-1", "name": "Янино-1", "boundary_ref": null},
     {"id": "yanino-2", "name": "Янино-2", "boundary_ref": null},
