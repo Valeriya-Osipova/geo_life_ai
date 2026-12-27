@@ -2,15 +2,18 @@ name: lifemap-ai
 services:
   python:
     build: .
-    image: lifemap-pilot:0.4
-    depends_on:
-      db:
-        condition: service_healthy
+    image: lifemap-pilot:0.5
     environment:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      OSMIUM_POOL_THREADS: "2"
       PGHOST: db
       PGPORT: "5432"
       PYTEST_ADDOPTS: "-p no:cacheprovider"
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local password in .env}
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
       - ./tests:/workspace/tests:ro
       - ./pipelines:/workspace/pipelines:ro

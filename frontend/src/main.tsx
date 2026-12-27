@@ -11,6 +11,8 @@ import {fromLonLat} from 'ol/proj'
 import {ScaleLine, defaults} from 'ol/control'
 import {Style, Fill, Stroke, Circle} from 'ol/style'
 import {catalog, keys, places, type Key} from './catalog'
+import {Analytics} from './Analytics'
+import LayerGroup from 'ol/layer/Group'
 import 'ol/ol.css'
 import './style.css'
 
@@ -30,7 +32,9 @@ const styles = Object.fromEntries(keys.map((k,i)=>{
 
 function App(){
  const node=useRef<HTMLDivElement>(null)
- const map=useRef<Map|null>(null)
+ const [map,setMap]=useState<Map|null>(null)
+ const [mode,setMode]=useState('base')
+ const base=useRef(new LayerGroup())
  const [zoom,setZoom]=useState(16)
  const [enabled,setEnabled]=useState<Key[]>(['boundary','water','park','residential','road','metro','entrance','stop','grocery','pharmacy','school'])
  const [status,setStatus]=useState('Загрузка…')
@@ -39,17 +43,23 @@ function App(){
  useEffect(()=>{
    const m=new Map({target:node.current!,controls:defaults().extend([new ScaleLine()]),
      view:new View({center:fromLonLat([30.349,59.932]),zoom:16,minZoom:8,maxZoom:19})})
-   map.current=m
-   m.on('singleclick',e=>{
-     const hit=m.forEachFeatureAtPixel(e.pixel,f=>f,{hitTolerance:4})
+   m.addLayer(base.current)
+   setMap(m)
+   return ()=>m.setTarget(undefined)
+ },[])
+ useEffect(()=>{
+   if(!map || mode!=='base'){setFeature(undefined);return}
+   const click=map.on('singleclick',e=>{
+     const hit=map.forEachFeatureAtPixel(e.pixel,f=>f,{hitTolerance:4})
      if(!hit){setFeature(undefined);return}
      const {geometry,...properties}=hit.getProperties()
      setFeature(properties)
    })
-   return ()=>m.setTarget(undefined)
- },[])
+   return ()=>map.un('singleclick',click.listener)
+ },[map,mode])
  useEffect(()=>{
-   const m=map.current!, view=m.getView()
+   if(!map)return
+   const m=map, view=m.getView()
    let controller:AbortController|undefined
    const load=async()=>{
      controller?.abort()
@@ -67,7 +77,7 @@ function App(){
        const data=await response.json()
        if(signal.aborted)return
        const features=new GeoJSON().readFeatures(data,{featureProjection:'EPSG:3857'})
-       const layers=m.getLayers()
+       const layers=base.current.getLayers()
        layers.clear()
        if(enabled.includes('cover')){
          const source=new ImageStatic({url:'/api/cover?bbox='+bbox,imageExtent:extent,projection:'EPSG:3857'})
@@ -77,18 +87,19 @@ function App(){
        layers.push(new VectorLayer({source:new VectorSource({features}),style:f=>styles[f.get('category')]}))
        setCounts(data.counts)
        setStatus(features.length.toLocaleString('ru')+' объектов'+(data.truncated.length?' · лимит, приблизьте карту':''))
-     }catch{if(!signal.aborted){m.getLayers().clear();setCounts({});setStatus('Ошибка API · проверьте подключение')}}
+     }catch{if(!signal.aborted){base.current.getLayers().clear();setCounts({});setStatus('Ошибка API · проверьте подключение')}}
    }
    m.on('moveend',load)
    void load()
    return ()=>{controller?.abort();m.un('moveend',load)}
- },[enabled])
+ },[enabled,map])
  return <main>
   <aside><h1>⬡ LifeMap <em>AI</em></h1><p>Санкт-Петербург · OSM 24.12.2026</p>
   <nav>{places.map(([name,x,y])=><button key={name} onClick={()=>{
     setFeature(undefined)
-    map.current!.getView().animate({center:fromLonLat([x,y]),zoom:16,duration:280})
-  }}>{name}</button>)}<button onClick={()=>map.current!.getView().animate({center:fromLonLat([30.2,59.97]),zoom:9,duration:300})}>Обзор</button></nav>
+    map!.getView().animate({center:fromLonLat([x,y]),zoom:16,duration:280})
+  }}>{name}</button>)}<button onClick={()=>map!.getView().animate({center:fromLonLat([30.2,59.97]),zoom:9,duration:300})}>Обзор</button></nav>
+  {map&&<Analytics map={map} mode={mode} setMode={setMode}/>}
   <h2>Слои <small>масштаб {zoom}</small></h2>
   <section>{[...keys.slice(18),...keys.slice(0,18)].map(k=>
     <label key={k}><input type="checkbox" checked={enabled.includes(k)} onChange={()=>setEnabled(v=>v.includes(k)?v.filter(x=>x!==k):[...v,k])}/>
@@ -104,7 +115,7 @@ function App(){
        {Object.entries(feature).filter(([k,v])=>v!=null&&k!=='category').map(([k,v])=>
         <div key={k}>{k} · {String(v)}</div>)}</div>}
     <div className="credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-    {enabled.includes('cover')&&<> · <a href="https://esa-worldcover.org/en/data-access">© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium</a> · классы сгруппированы · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></>}</div>
+    {(enabled.includes('cover')||mode==='grid')&&<> · <a href="https://esa-worldcover.org/en/data-access">© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium</a> · классы сгруппированы · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></>}</div>
   </article>
  </main>
 }

@@ -1,0 +1,287 @@
+{
+  "Метро за 12 минут": {
+    "areas": [
+      "spb"
+    ],
+    "constraints": [
+      {
+        "feature": "entrance_min",
+        "unit": "мин",
+        "value": 12,
+        "op": "lte"
+      }
+    ]
+  },
+  "До остановки не дальше 400 метров": {
+    "areas": [
+      "spb"
+    ],
+    "constraints": [
+      {
+        "feature": "stop_m",
+        "unit": "м",
+        "value": 400,
+        "op": "lte"
+      }
+    ]
+  },
+  "В Мурино до аптеки максимум десять минут": {
+    "areas": [
+      "murino"
+    ],
+    "constraints": [
+      {
+        "feature": "pharmacy_min",
+        "unit": "мин",
+        "value": 10,
+        "op": "lte"
+      }
+    ]
+  },
+  "Не хочу жить ближе 300 метров от трассы": {
+    "areas": [
+      "spb"
+    ],
+    "constraints": [
+      {
+        "feature": "major_road",
+        "unit": "м",
+        "value": 300,
+        "op": "gte"
+      }
+    ]
+  },
+  "До промзоны хотя бы километр": {
+    "areas": [
+      "spb"
+    ],
+    "constraints": [
+      {
+        "feature": "industry_distance",
+        "unit": "м",
+        "value": 1000,
+        "op": "gte"
+      }
+    ]
+  },
+  "В Кудрово нужна школа в пределах 800 метров": {
+    "areas": [
+      "kudrovo"
+    ],
+    "constraints": [
+      {
+        "feature": "school_m",
+        "unit": "м",
+        "value": 800,
+        "op": "lte"
+      }
+    ]
+  },
+  "Пусть будет минимум 20 процентов зелени": {
+    "areas": [
+      "spb"
+    ],
+    "constraints": [
+      {
+        "feature": "green",
+        "unit": "%",
+        "value": 20,
+        "op": "gte"
+      }
+    ]
+  },
+  "Кафе не ближе 100 метров": {
+    "areas": [
+      "spb"
+    ],
+    "constraints": [
+      {
+        "feature": "food_m",
+        "unit": "м",
+        "value": 100,
+        "op": "gte"
+      }
+    ]
+  },
+  "Хочу хотя бы одну парковку в 500 метрах": {
+    "areas": [
+      "spb"
+    ],
+    "constraints": [
+      {
+        "feature": "parking500",
+        "unit": "шт.",
+        "value": 1,
+        "op": "gte"
+      }
+    ]
+  },
+  "Не более 50 процентов застройки": {
+    "areas": [
+      "spb"
+    ],
+    "constraints": [
+      {
+        "feature": "built",
+        "unit": "%",
+        "value": 50,
+        "op": "lte"
+      }
+    ]
+  },
+  "Фитнес поближе": {
+    "areas": [
+      "spb"
+    ],
+    "preferences": [
+      {
+        "feature": "fitness_min",
+        "unit": "мин",
+        "weight": 1,
+        "direction": "minimize"
+      }
+    ]
+  },
+  "Продукты поближе": {
+    "areas": [
+      "spb"
+    ],
+    "preferences": [
+      {
+        "feature": "grocery_m",
+        "unit": "м",
+        "weight": 1,
+        "direction": "minimize"
+      }
+    ]
+  },
+  "Детсад в пешей доступности важен": {
+    "areas": [
+      "spb"
+    ],
+    "preferences": [
+      {
+        "feature": "kindergarten_min",
+        "unit": "мин",
+        "weight": 1,
+        "direction": "minimize"
+      }
+    ]
+  },
+  "Чем больше зелени, тем лучше": {
+    "areas": [
+      "spb"
+    ],
+    "preferences": [
+      {
+        "feature": "green",
+        "unit": "%",
+        "weight": 1,
+        "direction": "maximize"
+      }
+    ]
+  },
+  "Мне не нужна школа, главное парк рядом": {
+    "areas": [
+      "spb"
+    ],
+    "preferences": [
+      {
+        "feature": "park_min",
+        "unit": "мин",
+        "weight": 1,
+        "direction": "minimize"
+      }
+    ]
+  },
+  "До футбольной площадки поменьше идти": {
+    "areas": [
+      "spb"
+    ],
+    "preferences": [
+      {
+        "feature": "football_min",
+        "unit": "мин",
+        "weight": 1,
+        "direction": "minimize"
+      }
+    ]
+  },
+  "Важна близость медицинского учреждения": {
+    "areas": [
+      "spb"
+    ],
+    "preferences": [
+      {
+        "feature": "health_min",
+        "unit": "мин",
+        "weight": 1,
+        "direction": "minimize"
+      }
+    ]
+  },
+  "С одной стороны до метро до 5 минут, с другой не меньше 20": {
+    "areas": [
+      "spb"
+    ],
+    "clarifications": [
+      "Какую границу времени оставить?"
+    ]
+  },
+  "Хочу поближе": {
+    "areas": [
+      "spb"
+    ],
+    "clarifications": [
+      "К чему именно?"
+    ]
+  },
+  "До парка пять": {
+    "areas": [
+      "spb"
+    ],
+    "clarifications": [
+      "Пять минут или другое расстояние?"
+    ]
+  },
+  "Не в центре": {
+    "areas": [
+      "spb"
+    ],
+    "clarifications": [
+      "Какие районы исключить?"
+    ]
+  },
+  "Важна тишина": {
+    "areas": [
+      "spb"
+    ],
+    "unsupported": [
+      "Измеренный шум"
+    ]
+  },
+  "Нужна бесплатная парковка без поиска": {
+    "areas": [
+      "spb"
+    ],
+    "unsupported": [
+      "Свободные места и тарифы"
+    ]
+  },
+  "Безопасно по ночам": {
+    "areas": [
+      "spb"
+    ],
+    "unsupported": [
+      "Ночная безопасность"
+    ]
+  },
+  "Аренда до 50000": {
+    "areas": [
+      "spb"
+    ],
+    "unsupported": [
+      "Цена аренды"
+    ]
+  }
+}

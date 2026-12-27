@@ -101,5 +101,9 @@ def cover(bbox: str):
         return Response(buf.read(),media_type="image/png")
 
 
+from .walk_api import router
+
+app.include_router(router)
+
 if Path("frontend/dist/index.html").exists():
     app.mount("/",StaticFiles(directory="frontend/dist", html=True))

@@ -1,16 +1,16 @@
 # LifeMap AI
 
-Карта доступна по адресу [http://127.0.0.1:8014](http://127.0.0.1:8014/).
+Карта доступна по адресу [http://127.0.0.1:8015](http://127.0.0.1:8015/).
 
 Запустите Docker Desktop и откройте PowerShell в корне проекта.
 
 ## Повторный запуск
 
-Если контейнер `lifemap-map` уже создан, выполните только эти команды.
+Если контейнер `lifemap-walk` уже создан, выполните только эти команды.
 
 ```powershell
 docker compose up -d --wait --no-recreate db
-docker start lifemap-map
+docker start lifemap-walk
 ```
 
 ## Первый запуск
@@ -35,17 +35,26 @@ docker compose run --rm --no-deps -T python python -m pipelines.import_osm
 docker compose run --rm --no-deps -T python python -m pipelines.cover
 ```
 
-4. Соберите интерфейс и запустите карту.
+4. Рассчитайте граф, сетку и доступность по очереди. Если данные Stage 0.4 уже импортированы, после шага 2 переходите сразу сюда.
+
+```powershell
+docker compose run --rm --no-deps -T python python -m pipelines.walk_source
+docker compose run --rm --no-deps -T python python -m pipelines.network
+docker compose run --rm --no-deps -T python python -m pipelines.grid
+docker compose run --rm --no-deps -T python python -m pipelines.access
+```
+
+5. Соберите интерфейс и запустите карту.
 
 ```powershell
 npm.cmd ci --prefix frontend
 npm.cmd run build --prefix frontend
-docker compose run -d --name lifemap-map --no-deps -p 127.0.0.1:8014:8000 python python -m uvicorn pipelines.api:app --host 0.0.0.0 --port 8000
+docker compose run -d --name lifemap-walk --no-deps -p 127.0.0.1:8015:8000 python python -m uvicorn pipelines.api:app --host 0.0.0.0 --port 8000
 ```
 
 ## Остановка
 
 ```powershell
-docker stop lifemap-map
+docker stop lifemap-walk
 docker compose stop db
 ```

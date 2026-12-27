@@ -22,7 +22,7 @@
     "h3_resolution": 9,
     "h3_candidates": [8, 9, 10]
   },
-  "routing": {"mode": "walking"},
+  "routing": {"mode": "walking", "speed_kmh": 4.5, "max_snap_m": 100},
   "sources": {
     "required": ["geofabrik_osm", "worldcover"],
     "optional": ["overture_places", "ghsl_pop", "worldpop", "spb_open_data", "housing_prices"]

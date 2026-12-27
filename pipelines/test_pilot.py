@@ -1,6 +1,8 @@
 """Integration checks against a completed pilot. Writes are isolated and rolled back."""
 import io
 import csv
+import json
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -46,6 +48,34 @@ def test_zones():
             FROM pilot_zone a,pilot_zone b,pilot_zone c WHERE a.id=0 AND b.id=3000 AND c.id=5000""").fetchone()==(True,True)
         assert db.execute("""SELECT count(*) FROM pilot_object WHERE ST_IsEmpty(geom)
             OR NOT ST_IsValid(geom) OR ST_SRID(geom)<>4326""").fetchone()==(0,)
+
+
+def test_pilot_extent_matches_config():
+    region = json.loads(Path("configs/cities/ru-spb.json").read_text(encoding="utf8"))
+    areas = {area["id"]: area for area in region["areas"]}
+    expected = {}
+    for key in region["pilot_area_ids"]:
+        area = areas[key]
+        source, kind, ref, version = area["boundary_ref"].split(":")
+        assert (source, kind) == ("osm", "relation")
+        expected[int(ref)] = (int(version), area["name"])
+    assert len(expected) == len(region["pilot_area_ids"])
+    spatial = region["spatial"]
+    with connect() as db:
+        rows = db.execute("SELECT id,version,name FROM pilot_zone WHERE id=ANY(%s)",
+                          (list(expected),)).fetchall()
+        assert {ref: (version, name) for ref, version, name in rows} == expected
+        assert db.execute("""
+            SELECT ST_Equals(geom, (SELECT ST_Union(geom) FROM pilot_zone WHERE id=ANY(%s)))
+            FROM pilot_zone WHERE id=0
+        """, (list(expected),)).fetchone() == (True,)
+        for key in ("poi_buffer_m", "graph_buffer_m"):
+            distance = spatial[key]
+            assert db.execute("""
+                SELECT ST_Equals(b.geom, ST_Transform(
+                    ST_Buffer(ST_Transform(a.geom,32636), %s::double precision),4326))
+                FROM pilot_zone a, pilot_zone b WHERE a.id=0 AND b.id=%s
+            """, (distance, distance)).fetchone() == (True,)
 
 
 def test_repeat_import():
