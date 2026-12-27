@@ -94,18 +94,18 @@ function App(){
    return ()=>{controller?.abort();m.un('moveend',load)}
  },[enabled,map])
  return <main>
-  <aside><h1>⬡ LifeMap <em>AI</em></h1><p>Санкт-Петербург · OSM 24.12.2026</p>
+  <aside className={mode==='score'?'personal':''}><h1>⬡ LifeMap <em>AI</em></h1><p>Санкт-Петербург · OSM 24.12.2026</p>
   <nav>{places.map(([name,x,y])=><button key={name} onClick={()=>{
     setFeature(undefined)
     map!.getView().animate({center:fromLonLat([x,y]),zoom:16,duration:280})
   }}>{name}</button>)}<button onClick={()=>map!.getView().animate({center:fromLonLat([30.2,59.97]),zoom:9,duration:300})}>Обзор</button></nav>
   {map&&<Analytics map={map} mode={mode} setMode={setMode}/>}
-  <h2>Слои <small>масштаб {zoom}</small></h2>
+  {mode!=='score'&&<><h2>Слои <small>масштаб {zoom}</small></h2>
   <section>{[...keys.slice(18),...keys.slice(0,18)].map(k=>
     <label key={k}><input type="checkbox" checked={enabled.includes(k)} onChange={()=>setEnabled(v=>v.includes(k)?v.filter(x=>x!==k):[...v,k])}/>
     <i style={{background:catalog[k][1]}}/>{catalog[k][0]}
     <small>{zoom<minZoom(k)?'от z'+minZoom(k):counts[k]}</small></label>)}</section>
-  <footer data-status>{status}</footer>
+  <footer data-status>{status}</footer></>}
   <small style={{paddingBottom:10}}>Мурино и Кудрово · контуры OSM place</small>
   </aside>
   <article><div id="map" ref={node}/>
@@ -115,7 +115,7 @@ function App(){
        {Object.entries(feature).filter(([k,v])=>v!=null&&k!=='category').map(([k,v])=>
         <div key={k}>{k} · {String(v)}</div>)}</div>}
     <div className="credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-    {(enabled.includes('cover')||mode==='grid')&&<> · <a href="https://esa-worldcover.org/en/data-access">© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium</a> · классы сгруппированы · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></>}</div>
+    {(enabled.includes('cover')||mode==='grid'||mode==='score')&&<> · <a href="https://esa-worldcover.org/en/data-access">© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium</a> · классы сгруппированы · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></>}</div>
   </article>
  </main>
 }

@@ -9,6 +9,7 @@ import Feature from 'ol/Feature'
 import Point from 'ol/geom/Point'
 import {Fill,Stroke,Style,Circle} from 'ol/style'
 import {toLonLat} from 'ol/proj'
+import {Scoring} from './Scoring'
 
 type Metric={label:string;unit:string;value:number|null;status:string;reason:string|null;source:string;version:string;flags:string[]}
 type Cell={h3:string;areas:string[];area_m2:number;suitability:string;snap_m:number|null;features:Record<string,Metric>
@@ -50,7 +51,7 @@ export function Analytics({map,mode,setMode}:{map:Map;mode:string;setMode:(s:str
  },[])
  useEffect(()=>{
    show(undefined);setMessage('')
-   if(mode==='base')return
+   if(mode==='base'||mode==='score')return
    let request:AbortController|undefined
    const source=new VectorSource()
    const layer=new VectorLayer({source,zIndex:10})
@@ -130,8 +131,9 @@ export function Analytics({map,mode,setMode}:{map:Map;mode:string;setMode:(s:str
    return ()=>{request?.abort();unByKey([click,move]);map.removeLayer(layer)}
  },[map,mode,metric,speed,reset,unit,onlyHomes])
  return <div className="analytics">
-   <nav>{[['base','Объекты'],['grid','H3'],['route','Маршрут']].map(([key,title])=>
+   <nav>{[['base','Объекты'],['grid','H3'],['route','Маршрут'],['score','Рейтинг']].map(([key,title])=>
      <button key={key} aria-pressed={mode===key} onClick={()=>setMode(key)}>{title}</button>)}</nav>
+   {mode==='score'&&<Scoring map={map}/>}
    {mode==='grid'&&<>
      <label><input type="checkbox" checked={onlyHomes} onChange={e=>setOnlyHomes(e.target.checked)}/> Только с жилыми зданиями</label>
      <select aria-label="Признак" value={metric} onChange={e=>select(e.target.value)}>
