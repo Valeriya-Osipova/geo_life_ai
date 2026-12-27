@@ -14,7 +14,7 @@ from .grid import TO
 from .network import Network, ROOT
 from .registry import CATEGORIES, LIMIT, SPEED
 
-RUN=f"261224-r9-v2-{SPEED}-{LIMIT}"
+RUN=f"261224-r9-v3-{SPEED}-{LIMIT}"
 
 
 def reverse_costs(reverse, nodes, offsets):
@@ -103,6 +103,7 @@ def build():
         reverse=net.matrix.T.tocsr()
         origins=np.column_stack(TO.transform(*np.array([r[1:3] for r in cells]).T))
         nodes,offsets=net.snap(origins,LIMIT)
+        nearest,_=net.lookup.query(origins)
         print("Snapped",Counter(r[3] for i,r in enumerate(cells) if nodes[i]>=0),flush=True)
         results=[{} for _ in cells]
         failures=[]
@@ -114,8 +115,14 @@ def build():
             try:
                 if points:
                     costs,source=reverse_costs(reverse,list(points),[v[0] for v in values])
+                components=set(net.labels[list(points)]) if points else set()
                 for i,(node,dist) in enumerate(zip(nodes,offsets)):
-                    results[i][key]=result(node,dist,count,values,costs,source)
+                    record=result(node,dist,count,values,costs,source)
+                    if node<0:
+                        record["reason"]="outside_snap_limit" if nearest[i]>=LIMIT else "blocked_connectors"
+                    elif record["status"]=="UNREACHABLE":
+                        record["reason"]="no_directed_path" if net.labels[node] in components else "isolated_component"
+                    results[i][key]=record
             except (ArithmeticError, ValueError, IndexError) as exc:
                 failures.append(key)
                 for row in results:

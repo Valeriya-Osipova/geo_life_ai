@@ -12,8 +12,12 @@ import {toLonLat} from 'ol/proj'
 
 type Metric={label:string;unit:string;value:number|null;status:string;reason:string|null;source:string;version:string;flags:string[]}
 type Cell={h3:string;areas:string[];area_m2:number;suitability:string;snap_m:number|null;features:Record<string,Metric>
- quality:number;summary:Record<string,{date:string;computed:number;missing:number;usage:string}>}
+ quality:number;summary:Record<string,{date:string;computed:number;missing:number;usage:string;grid_total:number;grid_values:number}>}
 const reasons:Record<string,string>={snap_failed:'нет безопасной привязки',no_path_in_graph:'нет пути в графе',
+ outside_snap_limit:'в радиусе привязки нет узлов пешеходной сети',
+ blocked_connectors:'все подходы к узлам в радиусе привязки пересекают преграды',
+ isolated_component:'на этом участке пешеходной сети нет привязанного объекта категории',
+ no_directed_path:'в графе нет пути с учётом направлений движения',
  no_access_point:'нет точки доступа',no_valid_pixels:'нет пикселей',no_mapped_target:'нет в выборке',
  no_source_geometry:'нет геометрии',not_computed:'не рассчитано'}
 const types:Record<string,string>={possible:'Возможна жилая застройка',residential:'Жилая застройка',water:'Вода',industrial:'Промзона',unknown:'Тип неизвестен'}
@@ -34,12 +38,15 @@ export function Analytics({map,mode,setMode}:{map:Map;mode:string;setMode:(s:str
  const [message,setMessage]=useState('')
  const [cell,show]=useState<Cell>()
  const [speed,setSpeed]=useState(4.5)
+ const [onlyHomes,setOnlyHomes]=useState(false)
+ const [limit,setLimit]=useState<number>()
+ const selected=cell?.features[metric]
  const [reset,clear]=useState(0)
  const unit=metric==='quality'?'%':registry[metric]?.unit||'мин'
  const levels=thresholds(metric,unit)
  const palette=unit==='мин'||unit==='м'?colors:[...colors.slice(0,5).reverse(),colors[5]]
  useEffect(()=>{
-   fetch('/api/metrics').then(r=>r.json()).then(data=>{setRegistry(data.features);setSpeed(data.speed_kmh)}).catch(()=>setMessage('Нет реестра'))
+   fetch('/api/metrics').then(r=>r.json()).then(data=>{setRegistry(data.features);setSpeed(data.speed_kmh);setLimit(data.max_snap_m)}).catch(()=>setMessage('Нет реестра'))
  },[])
  useEffect(()=>{
    show(undefined);setMessage('')
@@ -62,7 +69,7 @@ export function Analytics({map,mode,setMode}:{map:Map;mode:string;setMode:(s:str
      setMessage('Загрузка…')
      try{
        const bbox=map.getView().calculateExtent(map.getSize()).join(',')
-       const res=await fetch('/api/grid?feature='+metric+'&bbox='+bbox,{signal})
+       const res=await fetch('/api/grid?feature='+metric+'&residential_only='+onlyHomes+'&bbox='+bbox,{signal})
        if(!res.ok){if(!signal.aborted)setMessage(res.status===413?'Приблизьте карту':'Ошибка H3');return}
        const data=await res.json()
        if(signal.aborted)return
@@ -121,11 +128,12 @@ export function Analytics({map,mode,setMode}:{map:Map;mode:string;setMode:(s:str
      }catch{if(!signal.aborted)setMessage('Маршрут недоступен')}
    })
    return ()=>{request?.abort();unByKey([click,move]);map.removeLayer(layer)}
- },[map,mode,metric,speed,reset,unit])
+ },[map,mode,metric,speed,reset,unit,onlyHomes])
  return <div className="analytics">
    <nav>{[['base','Объекты'],['grid','H3'],['route','Маршрут']].map(([key,title])=>
      <button key={key} aria-pressed={mode===key} onClick={()=>setMode(key)}>{title}</button>)}</nav>
    {mode==='grid'&&<>
+     <label><input type="checkbox" checked={onlyHomes} onChange={e=>setOnlyHomes(e.target.checked)}/> Только с жилыми зданиями</label>
      <select aria-label="Признак" value={metric} onChange={e=>select(e.target.value)}>
        <option value="quality">Качество · полнота расчёта, %</option>
        {Object.entries(registry).map(([k,v])=><option key={k} value={k}>{v.label} · {v.unit}</option>)}
@@ -140,11 +148,17 @@ export function Analytics({map,mode,setMode}:{map:Map;mode:string;setMode:(s:str
    {cell&&createPortal(<div className="info cell"><button onClick={()=>show(undefined)}>×</button>
      <strong>{cell.h3}</strong><div>{cell.areas.join(', ')} · {Math.round(cell.area_m2)} м²</div>
      <div>{types[cell.suitability]} · привязка {cell.snap_m===null?'—':Math.round(cell.snap_m)+' м'}</div>
+     {selected?.value===null&&<section className="gap-reason">
+       <b>{selected.label}</b> · {selected.status==='ERROR'?'ошибка расчёта':reasons[selected.reason||'']||'нет результата'}.
+       {cell.snap_m===null&&limit&&selected.flags.includes('modelled_walk')&&<> Радиус {limit} м.</>}
+       {cell.suitability==='water'&&<> Вода занимает не менее 98% по WorldCover.</>}
+     </section>}
      <p>Полнота расчёта · {cell.quality}%<br/>Раскройте признак для проверки источника.</p>
      {Object.entries(cell.features).map(([k,f])=><details key={k} className={metric===k?'chosen':''}>
        <summary>{f.label} <b>{f.value===null?reasons[f.reason||'']||f.status:f.value+' '+f.unit}</b></summary>
        <small>{f.source} · {cell.summary[k]?.date||f.version} · {f.status}<br/>
-         {cell.summary[k]&&<>По жилым ячейкам рассчитано {cell.summary[k].computed}%, без значения {cell.summary[k].missing}%. {cell.summary[k].usage}<br/></>}
+         {cell.summary[k]&&<>По жилым ячейкам рассчитано {cell.summary[k].computed}%, без значения {cell.summary[k].missing}%.<br/>
+           По всей сетке есть значения в {cell.summary[k].grid_values} из {cell.summary[k].grid_total} ячеек. {cell.summary[k].usage}<br/></>}
          {f.flags.join(' · ')}</small></details>)}
      <small>OSM 24.12.2026 · WorldCover 2021. Расчётное время, без ожидания на переходах.</small>
    </div>,map.getTargetElement()!.parentElement!)}

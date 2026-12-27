@@ -89,6 +89,21 @@ def nearest(point, index):
     return None if hit is None else round(point.distance(index.geometries[hit]),1)
 
 
+def choose_home(cell,choices,nodes,network,default):
+    """Prefer a central dwelling whose component extends beyond the cell envelope."""
+    x,y,X,Y=cell.bounds
+    first=None
+    for point,node in zip(choices,nodes):
+        if node<0:
+            continue
+        if first is None:
+            first=point
+        a,b,A,B=network.component_bounds[network.labels[node]]
+        if a<x or b<y or A>X or B>Y:
+            return point
+    return first if first is not None else default
+
+
 def generate(db):
     from .network import Network
     network=Network()
@@ -121,7 +136,7 @@ def generate(db):
                 choices=sorted((p.representative_point() for p in pieces),
                                key=lambda p:(center.distance(p),p.x,p.y))
                 nodes,_=network.snap([(p.x,p.y) for p in choices],LIMIT)
-                origin=next((p for p,n in zip(choices,nodes) if n>=0),origin)
+                origin=choose_home(cell,choices,nodes,network,origin)
             location=s.transform(origin,BACK.transform,interleaved=False)
             if not geom.covers(location):
                 # A sliver on a curved projected edge may fall outside after inverse projection.

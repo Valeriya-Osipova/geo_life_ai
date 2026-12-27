@@ -110,6 +110,15 @@ class Network:
         with connect() as db:
             return barriers(db)
 
+    @cached_property
+    def component_bounds(self):
+        size=int(self.labels.max())+1
+        low=np.full((size,2),np.inf)
+        high=np.full((size,2),-np.inf)
+        np.minimum.at(low,self.labels,self.xy)
+        np.maximum.at(high,self.labels,self.xy)
+        return np.column_stack((low,high))
+
     def snap(self, origins, limit, *, exhaustive=True):
         """Check the nearest twelve in bulk, then any remaining candidates in range."""
         origins=np.asarray(origins)

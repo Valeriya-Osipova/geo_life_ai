@@ -16,6 +16,8 @@ article{position:relative;flex:1;background:#f6f4ee}#map{position:absolute;inset
 .analytics button[aria-pressed=true]{background:#49419e;color:white}
 .analytics select{width:100%;padding:7px;border-radius:6px;border:1px solid #ccd;color:#24244b}
 .analytics input{width:55px;height:24px}
+.analytics input[type=checkbox]{width:16px;height:16px;accent-color:#49419e}
+.cell .gap-reason{background:#edf0f5;padding:8px;margin-top:6px;border-radius:6px;min-height:0}
 .ramp{display:flex;text-align:center}.ramp span{flex:1}
 .cell{max-height:85%;overflow:auto;font-size:12px;z-index:15;width:min(330px,90%)}
 .cell>div{border-bottom:1px solid #eee;display:flex;justify-content:space-between;gap:8px}

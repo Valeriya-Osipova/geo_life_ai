@@ -43,8 +43,25 @@ try {
  await page.waitForTimeout(500)
  await page.waitForLoadState('networkidle')
  await page.reload({waitUntil:'networkidle'})
+ const allCells=page.waitForResponse(r=>r.url().includes('feature=entrance_min')&&r.ok())
  await page.getByRole('button',{name:'H3',exact:true}).click()
  await page.getByRole('status').getByText(/ячеек/).or(page.getByText(/ячеек/)).first().waitFor({timeout:8000})
+ const full=(await (await allCells).json()).features
+ const grey=full.find(f=>f.properties.h3==='8911060607bffff')
+ assert.equal(grey.properties.value,null)
+ const [gx,gy]=(await (await page.request.get('http://127.0.0.1:8015/api/cell/'+grey.properties.h3)).json()).origin.coordinates
+ await page.mouse.click(bounds.x+bounds.width*(6378137*gx*Math.PI/180-x)/(X-x),
+   bounds.y+bounds.height*(Y-6378137*Math.asinh(Math.tan(gy*Math.PI/180)))/(Y-y))
+ await page.locator('.gap-reason').getByText(/Вход в метро/).waitFor({timeout:5000})
+ assert.match(await page.locator('.gap-reason').innerText(),/нет привязанного объекта/)
+ const filter=page.getByRole('checkbox',{name:'Только с жилыми зданиями'})
+ const filtered=page.waitForResponse(r=>r.url().includes('residential_only=true')&&r.ok())
+ await filter.check()
+ const homes=(await (await filtered).json()).features
+ assert(homes.length>0&&homes.every(f=>f.properties.suitability==='residential'))
+ assert.equal(homes.length,full.filter(f=>f.properties.suitability==='residential').length)
+ await filter.uncheck()
+ await page.waitForLoadState('networkidle')
  const change=page.waitForResponse(r=>r.url().includes('feature=green')&&r.ok())
  await page.getByLabel('Признак').selectOption('green')
  assert((await (await change).json()).features.length>0)

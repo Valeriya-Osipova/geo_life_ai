@@ -41,15 +41,22 @@ def summary():
 
 def build(db):
     counters={k:Counter() for k in REGISTRY}
+    all_cells=Counter()
+    all_count=0
     total=0
     with db.cursor(name="quality") as cursor:
         cursor.execute("""select metrics,walks,suitability,raster_fraction,snap_m,run
-                from walk_cell where suitability='residential'""")
+                from walk_cell""")
         for *args,run in cursor:
             if run!=RUN:
                 raise ValueError("Rebuild accessibility first")
-            total+=1
+            all_count+=1
+            residential=args[2]=="residential"
+            total+=residential
             for key,metric in details(*args).items():
+                all_cells[key]+=metric["value"] is not None
+                if not residential:
+                    continue
                 counters[key]["NO_OBJECT" if metric["status"]=="ABSENT" and metric["value"] is None
                               else metric["status"]]+=1
     if not total:
@@ -59,6 +66,7 @@ def build(db):
         info=REGISTRY[k]
         computed=round(100*(c["VALID"]+c["ABSENT"])/total,2)
         result[k]=dict(**info,computed=computed,missing=round(100-computed,2),
+                       grid_total=all_count,grid_values=all_cells[k],
                        usage=usage(k,info),counts=c,total=total,
                        date="2021" if info["source"]!="OSM" else "2026-12-24")
     temp=REPORT.with_suffix(".tmp")

@@ -78,6 +78,22 @@ class AIProvider(Protocol):
     def interpret(self, text: str) -> Preferences: ...
 
 
+def strict_preferences_schema() -> dict:
+    """Transport schema only. Validate returned data again with Preferences."""
+    schema=Preferences.model_json_schema()
+    for model in [schema,*schema.get("$defs",{}).values()]:
+        fields=model["properties"]
+        model["required"]=list(fields)
+        for field in fields.values():
+            field.pop("default",None)
+            if "const" in field:
+                field["enum"]=[field.pop("const")]
+        if "feature" in fields:
+            fields["feature"]["enum"]=sorted(REGISTRY)
+            fields["unit"]["enum"]=sorted({v["unit"] for v in REGISTRY.values()})
+    return schema
+
+
 class FixtureProvider:
     """Replay exact, explicitly supplied examples only. Unknown input is a test error."""
     def __init__(self, examples: dict[str,dict]):

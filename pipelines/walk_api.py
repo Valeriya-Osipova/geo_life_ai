@@ -22,7 +22,7 @@ def metrics():
 
 
 @router.get("/grid")
-def grid(bbox:str,feature:str="entrance_min"):
+def grid(bbox:str,feature:str="entrance_min",residential_only:bool=False):
     from .api import extent
     coords=extent(bbox)
     definition=REGISTRY.get(feature)
@@ -33,10 +33,11 @@ def grid(bbox:str,feature:str="entrance_min"):
            SELECT h3,ST_AsGeoJSON(geom,7)::jsonb,suitability,
                   CASE WHEN %(feature)s::text='quality' THEN metrics ELSE metrics->%(feature)s::text END,
                   CASE WHEN %(feature)s::text='quality' THEN walks ELSE walks->%(category)s::text END
-           FROM walk_cell WHERE ST_Intersects(geom, ST_Transform(
+           FROM walk_cell WHERE (NOT %(only)s OR suitability='residential') AND ST_Intersects(geom, ST_Transform(
               ST_MakeEnvelope(%(x)s,%(y)s,%(X)s,%(Y)s,3857),4326))
            LIMIT 3501
-        """,dict(zip("xyXY",coords),feature=feature,category=(definition or {}).get("category",""))).fetchall()
+        """,dict(zip("xyXY",coords),feature=feature,category=(definition or {}).get("category",""),
+                 only=residential_only)).fetchall()
     if len(rows)>3500:
         raise HTTPException(413,"Zoom in")
     values=[]

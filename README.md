@@ -35,7 +35,7 @@ docker compose run --rm --no-deps -T python python -m pipelines.import_osm
 docker compose run --rm --no-deps -T python python -m pipelines.cover
 ```
 
-4. Рассчитайте граф, сетку и доступность по очереди. Если данные Stage 0.4 уже импортированы, после шага 2 переходите сразу сюда.
+4. Рассчитайте граф, сетку и доступность по очереди. Если данные Stage 0.4 уже импортированы, после шага 2 переходите сразу сюда. При обновлении старого расчёта v2 до v3 один раз добавьте `--refresh` к команде `pipelines.grid` после сохранения снимка БД. Для готовой карты v3 используйте «Повторный запуск».
 
 ```powershell
 docker compose run --rm --no-deps -T python python -m pipelines.walk_source
@@ -45,7 +45,7 @@ docker compose run --rm --no-deps -T python python -m pipelines.access
 docker compose run --rm --no-deps -T python python -m pipelines.completeness
 ```
 
-5. Соберите интерфейс и запустите карту.
+5. Соберите интерфейс и запустите карту. Если контейнер `lifemap-walk` уже создан, вместо последней команды выполните `docker restart lifemap-walk`.
 
 ```powershell
 npm.cmd ci --prefix frontend
