@@ -20,4 +20,5 @@ article{position:relative;flex:1;background:#f6f4ee}#map{position:absolute;inset
 .cell{max-height:85%;overflow:auto;font-size:12px;z-index:15;width:min(330px,90%)}
 .cell>div{border-bottom:1px solid #eee;display:flex;justify-content:space-between;gap:8px}
 .cell b{text-align:right}.chosen{background:#e5e2ff}
+.cell details{padding:5px 0;border-bottom:1px solid #eee}.cell summary{cursor:pointer}.cell details small{display:block;line-height:1.55;color:#415069;overflow-wrap:anywhere}
 @media(max-width:680px){aside{overflow:auto}aside section{min-height:120px}.analytics{margin-top:5px}}

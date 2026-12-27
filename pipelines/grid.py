@@ -119,7 +119,7 @@ def generate(db):
                 # Prefer the most central building with a feasible graph connector.
                 center=cell.centroid
                 choices=sorted((p.representative_point() for p in pieces),
-                               key=lambda p:(center.distance(p),p.x,p.y))[:8]
+                               key=lambda p:(center.distance(p),p.x,p.y))
                 nodes,_=network.snap([(p.x,p.y) for p in choices],LIMIT)
                 origin=next((p for p,n in zip(choices,nodes) if n>=0),origin)
             location=s.transform(origin,BACK.transform,interleaved=False)

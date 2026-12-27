@@ -10,6 +10,7 @@ from .db import connect
 from .grid import TO
 from .network import Network
 from .registry import REGISTRY, SPEED, LIMIT, details
+from .completeness import completeness,summary
 
 router=APIRouter(prefix="/api")
 route_lock=Lock()
@@ -25,21 +26,24 @@ def grid(bbox:str,feature:str="entrance_min"):
     from .api import extent
     coords=extent(bbox)
     definition=REGISTRY.get(feature)
-    if not definition:
+    if not definition and feature!="quality":
         raise HTTPException(422,"Unknown feature")
     with connect() as db:
         rows=db.execute("""
            SELECT h3,ST_AsGeoJSON(geom,7)::jsonb,suitability,
-                  metrics->%(feature)s::text,walks->%(category)s::text
+                  CASE WHEN %(feature)s::text='quality' THEN metrics ELSE metrics->%(feature)s::text END,
+                  CASE WHEN %(feature)s::text='quality' THEN walks ELSE walks->%(category)s::text END
            FROM walk_cell WHERE ST_Intersects(geom, ST_Transform(
               ST_MakeEnvelope(%(x)s,%(y)s,%(X)s,%(Y)s,3857),4326))
            LIMIT 3501
-        """,dict(zip("xyXY",coords),feature=feature,category=definition.get("category",""))).fetchall()
+        """,dict(zip("xyXY",coords),feature=feature,category=(definition or {}).get("category",""))).fetchall()
     if len(rows)>3500:
         raise HTTPException(413,"Zoom in")
     values=[]
     for h,shape,kind,value,walk in rows:
-        if "category" in definition:
+        if feature=="quality":
+            value=completeness(value,walk)
+        elif "category" in definition:
             value=(walk or {}).get("min" if feature.endswith("_min") else "m")
         values.append(dict(type="Feature",geometry=shape,properties=dict(h3=h,value=value,suitability=kind)))
     return dict(type="FeatureCollection",features=values)
@@ -56,7 +60,8 @@ def cell(index:str):
     areas,area,kind,coverage,values,walks,snap,component,origin,run=row
     return dict(h3=index,areas=areas,area_m2=area,suitability=kind,
                 origin=origin,snap_m=snap,component=component,run=run,raster_fraction=coverage,
-                features=details(values,walks,kind,coverage,snap),targets=walks)
+                features=details(values,walks,kind,coverage,snap),targets=walks,
+                quality=completeness(values,walks),summary=summary())
 
 
 @lru_cache(maxsize=1)

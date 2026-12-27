@@ -14,7 +14,7 @@ from .grid import TO
 from .network import Network, ROOT
 from .registry import CATEGORIES, LIMIT, SPEED
 
-RUN=f"261224-r9-v1-{SPEED}-{LIMIT}"
+RUN=f"261224-r9-v2-{SPEED}-{LIMIT}"
 
 
 def reverse_costs(reverse, nodes, offsets):

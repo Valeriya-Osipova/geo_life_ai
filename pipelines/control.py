@@ -50,9 +50,9 @@ PAIRS={
 }
 
 
-def run():
+def run(output="data/routes.csv"):
     geod=Geod(ellps="WGS84")
-    with httpx.Client(timeout=60,trust_env=False) as client, open("data/routes.csv","w",newline="") as out:
+    with httpx.Client(timeout=60,trust_env=False) as client, open(output,"w",newline="") as out:
         writer=csv.writer(out)
         writer.writerow("area lon1 lat1 lon2 lat2 status direct_m route_m min bridges tunnels snap_a snap_b error_m ms".split())
         for district,pairs in PAIRS.items():

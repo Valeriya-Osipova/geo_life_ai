@@ -58,6 +58,12 @@ def details(metrics, walks, suitability, coverage, snap):
         else:
             value=metrics.get(key)
             state=status(key,value)
+            if key=="residential" and value==0 and metrics.get("houses",0)>0:
+                state="VALID"
+                flags.append("rounded_below_precision")
+            if (key in {"houses","residential","density"} and metrics.get("residential") is not None
+                    and metrics["residential"]<0.01 and (metrics.get("houses") or 0)>0):
+                flags.append("tiny_overlap")
             reason=None if value is not None else "no_valid_pixels" if definition["source"]!="OSM" else "no_source_geometry"
             if definition["source"]=="OSM":
                 flags.append("osm_coverage_unknown")

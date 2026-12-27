@@ -11,7 +11,8 @@ import {Fill,Stroke,Style,Circle} from 'ol/style'
 import {toLonLat} from 'ol/proj'
 
 type Metric={label:string;unit:string;value:number|null;status:string;reason:string|null;source:string;version:string;flags:string[]}
-type Cell={h3:string;areas:string[];area_m2:number;suitability:string;snap_m:number|null;features:Record<string,Metric>}
+type Cell={h3:string;areas:string[];area_m2:number;suitability:string;snap_m:number|null;features:Record<string,Metric>
+ quality:number;summary:Record<string,{date:string;computed:number;missing:number;usage:string}>}
 const reasons:Record<string,string>={snap_failed:'нет безопасной привязки',no_path_in_graph:'нет пути в графе',
  no_access_point:'нет точки доступа',no_valid_pixels:'нет пикселей',no_mapped_target:'нет в выборке',
  no_source_geometry:'нет геометрии',not_computed:'не рассчитано'}
@@ -20,6 +21,7 @@ const colors=['#12766d','#62bf9f','#edcf72','#ee9259','#c04553','#979caa']
 const format=new GeoJSON()
 const projection={featureProjection:'EPSG:3857'}
 function thresholds(key:string,unit:string){
+ if(key==='quality')return [35,60,85,100]
  if(unit==='мин')return [5,10,15,30]
  if(unit==='м')return [300,600,1000,2000]
  if(unit==='%')return [5,20,40,70]
@@ -33,7 +35,7 @@ export function Analytics({map,mode,setMode}:{map:Map;mode:string;setMode:(s:str
  const [cell,show]=useState<Cell>()
  const [speed,setSpeed]=useState(4.5)
  const [reset,clear]=useState(0)
- const unit=registry[metric]?.unit||'мин'
+ const unit=metric==='quality'?'%':registry[metric]?.unit||'мин'
  const levels=thresholds(metric,unit)
  const palette=unit==='мин'||unit==='м'?colors:[...colors.slice(0,5).reverse(),colors[5]]
  useEffect(()=>{
@@ -125,8 +127,10 @@ export function Analytics({map,mode,setMode}:{map:Map;mode:string;setMode:(s:str
      <button key={key} aria-pressed={mode===key} onClick={()=>setMode(key)}>{title}</button>)}</nav>
    {mode==='grid'&&<>
      <select aria-label="Признак" value={metric} onChange={e=>select(e.target.value)}>
+       <option value="quality">Качество · полнота расчёта, %</option>
        {Object.entries(registry).map(([k,v])=><option key={k} value={k}>{v.label} · {v.unit}</option>)}
      </select>
+     {metric==='quality'&&<small>Доля признаков со значением. Точность данных оценивается отдельно.</small>}
      <div className="ramp">{palette.slice(0,5).map((c,i)=><span key={i} style={{borderTop:'8px solid '+c}}>{i?'≥'+levels[i-1]:'<'+levels[0]}</span>)}</div>
      <div><i style={{background:palette[5],display:'inline-block'}}/> Нет данных · шкала в {unit}</div>
    </>}
@@ -136,8 +140,12 @@ export function Analytics({map,mode,setMode}:{map:Map;mode:string;setMode:(s:str
    {cell&&createPortal(<div className="info cell"><button onClick={()=>show(undefined)}>×</button>
      <strong>{cell.h3}</strong><div>{cell.areas.join(', ')} · {Math.round(cell.area_m2)} м²</div>
      <div>{types[cell.suitability]} · привязка {cell.snap_m===null?'—':Math.round(cell.snap_m)+' м'}</div>
-     {Object.entries(cell.features).map(([k,f])=><div key={k} className={metric===k?'chosen':''}
-       title={[f.source,f.version,...f.flags].join(' · ')}>{f.label} <b>{f.value===null?reasons[f.reason||'']||f.status:f.value+' '+f.unit}</b></div>)}
+     <p>Полнота расчёта · {cell.quality}%<br/>Раскройте признак для проверки источника.</p>
+     {Object.entries(cell.features).map(([k,f])=><details key={k} className={metric===k?'chosen':''}>
+       <summary>{f.label} <b>{f.value===null?reasons[f.reason||'']||f.status:f.value+' '+f.unit}</b></summary>
+       <small>{f.source} · {cell.summary[k]?.date||f.version} · {f.status}<br/>
+         {cell.summary[k]&&<>По жилым ячейкам рассчитано {cell.summary[k].computed}%, без значения {cell.summary[k].missing}%. {cell.summary[k].usage}<br/></>}
+         {f.flags.join(' · ')}</small></details>)}
      <small>OSM 24.12.2026 · WorldCover 2021. Расчётное время, без ожидания на переходах.</small>
    </div>,map.getTargetElement()!.parentElement!)}
  </div>

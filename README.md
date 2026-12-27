@@ -42,6 +42,7 @@ docker compose run --rm --no-deps -T python python -m pipelines.walk_source
 docker compose run --rm --no-deps -T python python -m pipelines.network
 docker compose run --rm --no-deps -T python python -m pipelines.grid
 docker compose run --rm --no-deps -T python python -m pipelines.access
+docker compose run --rm --no-deps -T python python -m pipelines.completeness
 ```
 
 5. Соберите интерфейс и запустите карту.

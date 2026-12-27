@@ -53,6 +53,14 @@ try {
  await page.locator('.cell strong').waitFor({timeout:6000})
  assert.match(await page.locator('.cell strong').innerText(),/^89[0-9a-f]{13}$/)
  await page.screenshot({path:'../data/grid.png'})
+ const quality=page.waitForResponse(r=>r.url().includes('feature=quality')&&r.ok())
+ await page.getByLabel('Признак').selectOption('quality')
+ const cells=(await (await quality).json()).features
+ assert(cells.length>0&&cells.every(f=>Number.isFinite(f.properties.value)&&f.properties.value<=100))
+ await page.waitForLoadState('networkidle')
+ await page.mouse.click(bounds.x+320,350)
+ await page.locator('.cell details summary').first().click()
+ await page.locator('.cell details[open]').getByText(/По жилым ячейкам/).waitFor({timeout:4000})
  await page.getByRole('button',{name:'Маршрут',exact:true}).click()
  const route=page.waitForResponse(r=>r.url().includes('/api/route?')&&r.ok(),{timeout:8000})
  for(const [x,y] of [[420,380],[750,480]]){
