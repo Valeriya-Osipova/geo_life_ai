@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Annotated, Literal, Self
 
 import numpy as np
+from shapely import Polygon
 from pydantic import Field, model_validator
 
 from .preferences import Contract, Criterion, Preferences
@@ -99,11 +100,22 @@ class Rule(Criterion):
 class Profile(Contract):
     areas: list[Literal["spb","murino","kudrovo"]]=Field(default_factory=lambda:list(AREAS),min_length=1,max_length=3)
     residential_only: bool=True
+    district: Literal[1114902,1115367,1197807] | None=None
+    polygon: list[Annotated[list[float],Field(min_length=2,max_length=2)]] | None=Field(
+        default=None,min_length=4,max_length=65)
     min_coverage: float=Field(default=80,ge=0,le=100)
     rules: list[Rule]=Field(default_factory=list,max_length=len(CRITERIA))
 
     @model_validator(mode="after")
     def unique(self)->Self:
+        if self.polygon is not None:
+            ring=self.polygon
+            if (self.district is not None or ring[0]!=ring[-1] or
+                any(not (28<=x<=32 and 58<=y<=61) for x,y in ring)):
+                raise ValueError("Проверьте границы области поиска")
+            shape=Polygon(ring)
+            if not shape.is_valid or shape.area<1e-9 or len(set(map(tuple,ring)))!=len(ring)-1:
+                raise ValueError("Проверьте пересечения и площадь полигона")
         if len(set(self.areas))!=len(self.areas):
             raise ValueError("Повтор территории")
         groups=[CRITERIA[r.feature]["family"] for r in self.active]

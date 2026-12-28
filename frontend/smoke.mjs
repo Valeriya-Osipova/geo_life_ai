@@ -10,7 +10,7 @@ try {
  page.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
  const api=()=>page.waitForResponse(r=>r.url().includes('/api/features')&&r.ok())
  const initial=api()
- await page.goto('http://127.0.0.1:8015/')
+ await page.goto('http://127.0.0.1:8015/#diagnostics')
  const data=await (await initial).json()
  assert(data.counts.residential>0 && data.counts.road>0)
  await page.locator('#map canvas').first().waitFor()

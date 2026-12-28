@@ -103,9 +103,11 @@ def cover(bbox: str):
 
 from .walk_api import router
 from .score_api import router as scoring_router
+from .context_map import router as context_router
 
 app.include_router(router)
 app.include_router(scoring_router)
+app.include_router(context_router)
 
 if Path("frontend/dist/index.html").exists():
     app.mount("/",StaticFiles(directory="frontend/dist", html=True))
