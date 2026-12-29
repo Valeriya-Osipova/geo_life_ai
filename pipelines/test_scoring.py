@@ -105,7 +105,7 @@ def test_api_profiles():
     url="/api/scoring/"
     with TestClient(app) as client:
         catalog=client.get(url+"criteria").json()
-        assert len(catalog["criteria"])==32
+        assert len(catalog["criteria"])==34 and {"mall_min","mall_m"}<=catalog["criteria"].keys()
         assert len(catalog["demos"])>=6
         leaders=set()
         for demo in demos():

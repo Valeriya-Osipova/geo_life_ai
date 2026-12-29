@@ -22,6 +22,8 @@ try{
    page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
    page.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url())})
    const firstGrid=page.waitForResponse(r=>r.url().includes('scoring/grid')&&r.ok(),{timeout:15000})
+   // Exercise the disabled state even when the local server has AI configured.
+   await page.route('**/api/ai/status',r=>r.fulfill({json:{enabled:false}}))
    await page.goto(root)
    await page.locator('.map canvas').first().waitFor({timeout:8000})
    await shot(page,'map-'+width)

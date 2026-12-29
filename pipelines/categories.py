@@ -16,6 +16,8 @@ def category(t):
         return "metro"
     if highway == "bus_stop" or rail == "tram_stop" or t.get("public_transport") == "platform":
         return "stop"
+    if t.get("shop")=="mall":
+        return "mall"
     if t.get("shop") in {"supermarket", "convenience", "grocery", "greengrocer"}:
         return "grocery"
     if amenity == "pharmacy" or t.get("healthcare") == "pharmacy":

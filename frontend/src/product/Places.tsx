@@ -17,7 +17,7 @@ function Highlights({item,catalog}:{item:Result;catalog:Catalog}){
 }
 function Walk({item,catalog,short=false}:{item:Result;catalog:Catalog;short?:boolean}){
  return <div className="walk"><h4><Footprints/> Пешком</h4>
- {Object.entries(item.walk).filter(([k])=>!short||['entrance','park','grocery'].includes(k)).map(([k,v])=>
+ {Object.entries(item.walk).filter(([k])=>!short||['entrance','park','grocery','mall'].includes(k)).map(([k,v])=>
  <div key={k}><span>{ru.labels[k+'_min']||catalog.criteria[k+'_min'].label}</span>
  <b>{v===null?'Нет данных':v<1?'< 1 мин':Math.round(v)+' мин'}</b></div>)}</div>
 }

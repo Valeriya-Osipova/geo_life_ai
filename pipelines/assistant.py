@@ -15,6 +15,8 @@ from .ai_provider import CALLS, MODEL, LIMIT, Step, OpenAIResponses, enabled, le
 from .assistant_tools import Answer, Toolbox, TERRITORIES, CRITERIA, compact
 
 from .scoring import Profile
+from .commands import command,clarify,permitted,explanation
+from .assistant_tools import Patch
 
 router=APIRouter(prefix="/api/ai")
 Provider=AIProvider[Step,Awaitable[list]]
@@ -29,6 +31,7 @@ class Turn(Contract):
     history: list[Annotated[str,Field(max_length=350)]]=Field(default_factory=list,max_length=6)
     confirmed: bool=False
     recent_results: bool=False
+    automatic: bool=False
 
 
 def clean(text):
@@ -41,9 +44,17 @@ def encode(value):
 
 
 async def interpret(turn,provider,box,step):
+    if turn.automatic:
+        action=command(turn)
+        if isinstance(action,Answer):
+            return action
+        if action:
+            await box.call("propose_preferences_update",action.model_dump_json())
+            box.patch=action
+            return Answer(intent="proposal",features=[],question=None,guidance=None)
     # Exact requests for a known area need no inference. Mixed requests,
     # questions and negations still go through the full dialogue.
-    if not turn.confirmed:
+    if not turn.confirmed and not turn.automatic:
         match=re.fullmatch(r"(?:хочу жить в|ищу жиль[её] в|выбери|только)\s+([^.!?]+)[.!]?",
                            turn.message.casefold())
         if match:
@@ -52,6 +63,8 @@ async def interpret(turn,provider,box,step):
             if area:
                 await box.call("propose_preferences_update",encode(dict(area=area,fresh=False,edits=[])))
                 return Answer(intent="proposal",features=[],question=None,guidance=None)
+    if provider is None:
+        raise HTTPException(422,"Команда требует уточнения")
     context=dict(territories=TERRITORIES,criteria={k:v["description"] for k,v in CRITERIA.items()},
                  current=compact(turn.profile),selected=bool(turn.selected),
                  recent=[clean(s) for s in turn.history],message=clean(turn.message),confirmed=turn.confirmed)
@@ -87,6 +100,10 @@ async def interpret(turn,provider,box,step):
             return answer
         if not step.allow_tools or item["type"]!="function_call":
             raise ValueError("tool limit")
+        if turn.automatic and item["name"]=="propose_preferences_update":
+            box.patch=Patch.model_validate_json(item["arguments"])
+            if not permitted(turn,box.patch):
+                return clarify("Какие именно критерии или область поиска нужно изменить?")
         result=await box.call(item["name"],item["arguments"])
         if box.proposal is not None:
             # The validated diff is sufficient. Never let a second completion
@@ -109,10 +126,25 @@ async def run(turn:Turn,provider:Provider,*,single_call=False):
     except (ValueError,TypeError,KeyError,IndexError,AttributeError) as exc:
         # Never log model output, validation inputs or chat messages.
         log.warning("AI response rejected: %s, confirmed=%s",type(exc).__name__,turn.confirmed)
+        if turn.automatic and isinstance(exc,ValueError):
+            return dict(answer=clarify("Уточните область поиска или одно условие. Что изменить?"),
+                        profile=None,relaxed=[],focus=None,summary=None,detail=None)
         if not turn.confirmed or box.summary is None:
             raise
         answer=Answer(intent="explain",features=[],question=None,guidance=None)
     proposal=answer.intent=="proposal"
+    applied=False
+    if turn.automatic and proposal:
+        if box.relaxed:
+            proposal=False
+            answer=clarify("Это ослабит обязательное условие. Измените его вручную или уточните запрос.")
+            box.summary=box.detail=box.focus=None
+        else:
+            updated=Toolbox(turn.model_copy(update={"profile":box.proposal,"selected":None}))
+            await updated.rank()
+            box.summary,box.detail=updated.summary,None
+            answer.guidance=explanation(turn.profile,box.patch,box.summary)
+            applied=True
     if turn.confirmed or answer.intent in ("explain","coverage","tradeoffs","impact"):
         await box.rank()
         if not box.detail and (turn.selected or box.summary["top"]):
@@ -120,8 +152,8 @@ async def run(turn:Turn,provider:Provider,*,single_call=False):
     usage=dict(input=sum(u.input_tokens for u in step.usage),output=sum(u.output_tokens for u in step.usage),
                cached=sum(u.cached for u in step.usage),usd=sum(u.cost() for u in step.usage),
                session_usd=ledger.sessions.get(turn.session,0))
-    show_facts=turn.confirmed or answer.intent in ("explain","coverage","tradeoffs","impact")
-    return dict(answer=answer,profile=box.proposal if proposal else None,relaxed=box.relaxed if proposal else [],
+    show_facts=applied or turn.confirmed or answer.intent in ("explain","coverage","tradeoffs","impact")
+    return dict(answer=answer,applied=applied,profile=box.proposal if proposal else None,relaxed=box.relaxed if proposal else [],
                 focus=box.focus if answer.intent not in ("clarify","unsupported") else None,
                 summary=box.summary if show_facts else None,detail=box.detail if show_facts else None,usage=usage)
 
@@ -140,7 +172,8 @@ async def chat(turn:Turn,request:Request):
     ledger.start(turn.session)
     async with ledger.lock:
         # A caller may lower the configured cap for a single smoke check.
-        task=asyncio.create_task(run(turn,OpenAIResponses(),
+        provider=None if request.headers.get("x-lifemap-local-only")=="1" else OpenAIResponses()
+        task=asyncio.create_task(run(turn,provider,
             single_call=request.headers.get("x-lifemap-max-calls")=="1"))
         try:
             async with asyncio.timeout(45):

@@ -42,8 +42,9 @@ def access_points(geom, entries):
 
 
 def targets(db,net,key,entries,fitness):
-    rows=db.execute("""SELECT kind||id,ST_AsBinary(ST_Transform(geom,32636))
-        FROM pilot_object WHERE category=%s AND duplicate_of IS NULL
+    table="pilot_mall" if key=="mall" else "pilot_object"
+    rows=db.execute(f"""SELECT kind||id,ST_AsBinary(ST_Transform(geom,32636))
+        FROM {table} WHERE category=%s AND duplicate_of IS NULL
         AND coalesce(access,'') NOT IN ('no','private','military')
         ORDER BY kind,id""",("sport" if key=="fitness" else key,))
     best={}
@@ -91,7 +92,9 @@ def result(node,offset,count,values,costs,source):
 
 def build():
     with connect() as db:
-        if db.execute("SELECT bool_and(run IS NOT DISTINCT FROM %s) FROM walk_cell",(RUN,)).fetchone()[0]:
+        existing,complete=db.execute("""SELECT bool_and(run IS NOT DISTINCT FROM %s),
+            bool_and(coalesce(walks ? 'mall',false)) FROM walk_cell""",(RUN,)).fetchone()
+        if existing and complete:
             print("Using",RUN)
             return
         cells=db.execute("""SELECT h3,ST_X(origin),ST_Y(origin),suitability
@@ -107,9 +110,11 @@ def build():
         print("Snapped",Counter(r[3] for i,r in enumerate(cells) if nodes[i]>=0),flush=True)
         results=[{} for _ in cells]
         failures=[]
-        for key in CATEGORIES:
+        for key in (["mall"] if existing else CATEGORIES):
             start=monotonic()
             count,points=targets(db,net,key,entries,fitness)
+            if key=="mall" and not points:
+                raise ValueError("Run pipelines.extend_pilot before access")
             values=list(points.values())
             costs=source=None
             try:
@@ -135,11 +140,11 @@ def build():
             for i,(cell,node,dist) in enumerate(zip(cells,nodes,offsets)):
                 copy.write_row((cell[0],Jsonb(results[i]),float(dist) if node>=0 else None,
                                 int(net.labels[node]) if node>=0 else None))
-        db.execute("""UPDATE walk_cell c SET walks=b.walks,snap_m=b.snap_m,
+        if failures:
+            raise ValueError(f"Calculation failed for {failures}")
+        db.execute("""UPDATE walk_cell c SET walks=coalesce(c.walks,'{}'::jsonb)||b.walks,snap_m=b.snap_m,
                        component=b.component, run=%s FROM access_batch b WHERE b.h3=c.h3""",
-                   (RUN if not failures else None,))
-    if failures:
-        raise ValueError(f"Calculation failed for {failures}")
+                   (RUN,))
 
 
 if __name__=="__main__":

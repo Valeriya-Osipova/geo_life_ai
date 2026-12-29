@@ -124,7 +124,25 @@ details label{display:block;margin:6px 0 0}details p{font-size:12px}
 .chat .proposal{border:1px solid #9ecab8}
 .chat .criterion{padding:0}
 .chat form{margin-top:12px}
-.chat .primary{margin-top:8px;justify-content:center}
+.chat .composer{position:sticky;bottom:0;background:white;display:flex;align-items:flex-end;gap:8px;border:1px solid #bdcdc6;border-radius:22px;padding:5px;box-shadow:0 6px 0 6px white}
+.composer:focus-within{border-color:var(--green)}
+.chat .composer textarea{min-height:44px;max-height:110px;padding:11px 0 9px 10px;line-height:22px;field-sizing:content;resize:none;border:none;outline-offset:1px}
+.composer button{display:grid;place-items:center;min-height:44px;width:44px;height:44px;flex-shrink:0;border-radius:50%;background:var(--green);color:white;padding:0}
+.composer button:hover{background:#174d3b}
+.composer button:disabled{background:#657970}
+.composer button[type=button]{outline:2px dotted var(--green);outline-offset:2px}
+.chat .bubble{white-space:pre-wrap}
+.chat .starter{padding:10px 12px}
+.chat .link{padding:0 6px}
+.group-head{padding:8px;gap:10px}
+.criterion{padding:0 8px 0 14px;margin-left:20px}
+.slider{display:grid;grid-template-columns:auto 1fr 30px;gap:12px}
+.slider b{grid-column:3;grid-row:1}
+.slider input{grid-column:2;grid-row:1}
+.group-head svg,.tabs svg{flex-shrink:0}
+.menu button{padding:9px 12px;line-height:1.35}
+@media(min-width:1001px){aside{width:clamp(380px,29vw,412px)}}
+@media(max-width:760px){.chat .starter{font-size:13px}.chat .bubble{padding:9px 12px}}
 .chat small{display:block;color:#465953}
 .chat button:disabled{opacity:.6;cursor:not-allowed}
 .assistant>details{margin:12px 0}

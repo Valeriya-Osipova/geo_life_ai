@@ -4,12 +4,13 @@ from pydantic import Field
 from fastapi.concurrency import run_in_threadpool
 
 from .preferences import Contract
-from .scoring import Profile, Rule, AREAS, CRITERIA
+from .scoring import Profile, Rule, AREAS, CRITERIA, DISTRICT_NAMES
 from .score_api import cell, summarize, validate
 
-TERRITORIES = {"all":"Весь регион", **AREAS, "1114902":"Центральный район",
-               "1115367":"Приморский район", "1197807":"Округ Купчино"}
-AreaId = Literal["all","spb","murino","kudrovo","1114902","1115367","1197807"]
+TERRITORIES = {"all":"Весь регион", **AREAS, "suburbs":"Мурино и Кудрово",
+               "outer":"Петербург без Центрального района",
+               **{str(k):v for k,v in DISTRICT_NAMES.items()}}
+AreaId = Literal[*TERRITORIES]
 
 
 class Empty(Contract):
@@ -86,8 +87,9 @@ def propose(profile,patch):
     data=profile.model_dump()
     if patch.area:
         district=int(patch.area) if patch.area.isdigit() else None
-        data.update(areas=list(AREAS) if district or patch.area=="all" else [patch.area],
-                    district=district,polygon=None)
+        areas={"suburbs":["murino","kudrovo"],"outer":["spb"],"all":list(AREAS)}
+        data.update(areas=["spb"] if district else areas.get(patch.area,[patch.area]),
+                    district=district,polygon=None,exclude_central=patch.area=="outer")
     rules=[] if patch.fresh else profile.rules.copy()
     seen=set()
     for e in patch.edits:
@@ -113,7 +115,7 @@ def propose(profile,patch):
                 row[k]=getattr(e,k)
         if e.curve:
             row.update(curve=e.curve,params=e.params or [],points=[])
-        elif e.params is not None:
+        elif e.params:
             raise ValueError("missing curve")
         rules.append(Rule.model_validate(row))
     data["rules"]=[r.model_dump() for r in rules]

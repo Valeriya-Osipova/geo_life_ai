@@ -1,6 +1,6 @@
 export const ru={
  sections:[
- ['Транспорт','entrance','stop','parking'],['Повседневная инфраструктура','grocery','food'],
+ ['Транспорт','entrance','stop','parking'],['Повседневная инфраструктура','grocery','mall','food'],
  ['Спорт и активность','fitness','football'],['Природа и зелёные зоны','park','green','water'],
  ['Семья и образование','school','kindergarten'],['Медицина','health','pharmacy'],
  ['Окружение','road','industry','housing','built']],

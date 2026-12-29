@@ -1,6 +1,7 @@
 """Stateless Responses transport and single-worker cost guard."""
 import asyncio
 import json
+import logging
 import os
 import time
 from collections import deque
@@ -57,9 +58,18 @@ class Usage(Contract):
 
 
 class Ledger:
-    def __init__(self):
+    def __init__(self,path=None):
+        self.path=path
         self.sessions={}
         self.total=0.
+        self.attempts=0
+        self.previous=None
+        if path and path.exists():
+            saved=json.loads(path.read_text())
+            self.total=saved["reserved_and_used"]
+            self.attempts=saved["attempts"]
+            self.sessions=saved["sessions"]
+            self.previous=saved["previous_usd"]
         self.recent=deque()
         self.lock=asyncio.Lock()
 
@@ -75,14 +85,24 @@ class Ledger:
     def charge(self,sid,usd):
         self.total+=usd
         self.sessions[sid]+=usd
+        if self.path:
+            temp=self.path.with_suffix(".tmp")
+            temp.write_text(json.dumps(dict(reserved_and_used=self.total,attempts=self.attempts,
+                                            sessions=self.sessions,previous_usd=self.previous)))
+            temp.replace(self.path)
 
     def reserve(self,sid,usd):
-        if self.total+usd>LIMIT or self.sessions[sid]+usd>SESSION_LIMIT:
+        # A previous in-memory balance cannot be reconstructed from access logs.
+        # Enforce the separately approved two-call ceiling until reconciliation.
+        if self.path and self.previous is None and self.attempts>=2:
+            raise HTTPException(402,"Нужна сверка расходов")
+        if self.total+usd+(self.previous or 0)>LIMIT or self.sessions[sid]+usd>SESSION_LIMIT:
             raise HTTPException(402,"Недостаточно бюджета AI")
+        self.attempts+=1
         self.charge(sid,usd)
 
 
-ledger=Ledger()
+ledger=Ledger(Path("data/ai-usage.json")) if enabled() else Ledger()
 
 
 @dataclass
@@ -138,6 +158,9 @@ class OpenAIResponses:
                 usage=Usage(input_tokens=u["input_tokens"],output_tokens=u["output_tokens"],
                             cached=(u.get("input_tokens_details") or {}).get("cached_tokens",0))
                 ledger.charge(text.sid,usage.cost()-reserve)
+                logging.getLogger("uvicorn.error").info(
+                    "AI model=%s input=%d cached=%d output=%d usd=%.8f session_usd=%.8f",
+                    MODEL,usage.input_tokens,usage.cached,usage.output_tokens,usage.cost(),ledger.sessions[text.sid])
                 text.usage.append(usage)
                 if result["status"]!="completed":
                     break

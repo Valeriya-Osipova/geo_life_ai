@@ -82,6 +82,8 @@ def scope(profile):
     if profile.district:
         where+=sql.SQL(" AND ST_Covers((SELECT geom FROM pilot_zone WHERE id=%(district)s),origin)")
         params["district"]=profile.district
+    if profile.exclude_central:
+        where+=sql.SQL(" AND NOT ST_Covers((SELECT geom FROM pilot_zone WHERE id=1114902),origin)")
     return where,params
 
 

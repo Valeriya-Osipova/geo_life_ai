@@ -1,6 +1,7 @@
+import districts from '../../../configs/cities/spb-districts.json'
 export type XY=number[]
 export type Rule={feature:string;unit:string;weight:number;enabled:boolean;minimum:number|null;maximum:number|null;curve:string;params:number[]}
-export type Profile={rules:Rule[];areas:string[];district:number|null;polygon:XY[]|null;residential_only:boolean;min_coverage:number}
+export type Profile={rules:Rule[];areas:string[];district:number|null;polygon:XY[]|null;residential_only:boolean;min_coverage:number;exclude_central?:boolean}
 export type Metric={id:string;unit:string;label:string;limits:string;family:string;direction:string;points:number[][];maximum:number|null}
 export type Catalog={criteria:Record<string,Metric>;defaults:Profile;demos:{name:string;profile:Profile}[]}
 export type Result={h3:string;areas:string[];nearby:string|null;origin:XY;score:number|null;coverage:number|null;status:string;
@@ -36,6 +37,8 @@ export function locationName(p:Saved){
  return p.nearby||p.areas.join(', ')
 }
 export function areaName(p:Profile){
+ if(p.exclude_central)return 'Петербург без Центрального района'
+ if(p.areas.length===2&&!p.areas.includes('spb'))return 'Мурино и Кудрово'
  if(p.polygon)return 'Своя область'
  if(p.district)return territories.find(t=>t.id===p.district)?.name
  return territories.find(t=>t.id===(p.areas.length===1?p.areas[0]:'all'))?.name
@@ -45,7 +48,8 @@ export const territories:{id:string|number;name:string;center:XY;zoom:number}[]=
  {id:'spb',name:'Санкт-Петербург',center:home,zoom:initialZoom},
  {id:'murino',name:'Мурино',center:[30.435,60.055],zoom:14.1},
  {id:'kudrovo',name:'Кудрово',center:[30.511,59.907],zoom:14.2},
- {id:1114902,name:'Центральный район',center:[30.351,59.935],zoom:14},
- {id:1115367,name:'Приморский район',center:[30.24,60.014],zoom:13},
+ {id:'suburbs',name:'Мурино и Кудрово',center:[30.48,60.005],zoom:11.5},
+ {id:'outer',name:'Петербург без Центрального района',center:home,zoom:12.5},
+ ...districts.map(d=>({...d,zoom:13})),
  {id:1197807,name:'Округ Купчино',center:[30.377,59.86],zoom:14}
 ]

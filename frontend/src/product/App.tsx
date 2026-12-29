@@ -33,7 +33,7 @@ function Workspace({catalog}:{catalog:Catalog}){
  const [storageFault,fault]=useState(false)
  const scroll=useRef<HTMLDivElement>(null)
  const {profile,saved}=s
- const chat=useChat(profile,selected)
+ const chat=useChat(s,selected,update,move)
  const top=useRequest<Summary>('scoring/top?grouped=true&limit=6',profile,retry)
  const detail=useRequest<Detail>(selected?'scoring/cell/'+selected:'',profile,retry,60)
  const again=()=>bump(v=>v+1)
@@ -66,14 +66,15 @@ function Workspace({catalog}:{catalog:Catalog}){
    return ()=>{window.removeEventListener('keydown',key);window.removeEventListener('offline',offline);window.removeEventListener('online',online)}
  },[])
  function territory(t:typeof territories[number]){
-   update({profile:{...profile,areas:typeof t.id==='string'&&t.id!=='all'?[t.id]:allAreas,
+   update({profile:{...profile,exclude_central:t.id==='outer',areas:t.id==='suburbs'?['murino','kudrovo']:
+     typeof t.id==='number'||t.id==='outer'?['spb']:t.id==='all'?allAreas:[t.id],
      polygon:null,district:typeof t.id==='number'?t.id:null}})
    menu(false);move({center:t.center,zoom:t.zoom});draw(false)
  }
  async function finish(ring:XY[]|null){
    draw(false)
    if(!ring)return
-   const next={...profile,polygon:ring,areas:allAreas,district:null}
+   const next={...profile,polygon:ring,areas:allAreas,district:null,exclude_central:false}
    try{
      await request('scoring/validate',new AbortController().signal,next)
      update({profile:next})

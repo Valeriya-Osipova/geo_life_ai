@@ -11,6 +11,8 @@ from .preferences import Contract, Criterion, Preferences
 from .registry import REGISTRY, SPEED
 
 CITY=json.loads(Path("configs/cities/ru-spb.json").read_text())
+DISTRICTS=json.loads(Path("configs/cities/spb-districts.json").read_text())
+DISTRICT_NAMES={r["id"]:r["name"] for r in DISTRICTS}|{1197807:"Округ Купчино"}
 AREAS={a["id"]:a["name"] for a in CITY["areas"] if a["id"] in CITY["pilot_area_ids"]}
 # Direction, first/last breakpoint, mutually exclusive family, interpretation.
 DEFAULTS={
@@ -100,7 +102,8 @@ class Rule(Criterion):
 class Profile(Contract):
     areas: list[Literal["spb","murino","kudrovo"]]=Field(default_factory=lambda:list(AREAS),min_length=1,max_length=3)
     residential_only: bool=True
-    district: Literal[1114902,1115367,1197807] | None=None
+    district: Literal[*DISTRICT_NAMES] | None=None
+    exclude_central: bool=False
     polygon: list[Annotated[list[float],Field(min_length=2,max_length=2)]] | None=Field(
         default=None,min_length=4,max_length=65)
     min_coverage: float=Field(default=80,ge=0,le=100)

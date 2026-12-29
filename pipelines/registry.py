@@ -8,7 +8,7 @@ LIMIT=float(CONFIG["max_snap_m"])
 if not 0<SPEED<=12 or not 0<LIMIT<=500:
     raise ValueError("Invalid walking profile")
 
-CATEGORIES=dict(entrance="Вход в метро",stop="Остановка",grocery="Продуктовый магазин",
+CATEGORIES=dict(entrance="Вход в метро",stop="Остановка",grocery="Продуктовый магазин",mall="Торговый центр",
                 pharmacy="Аптека",health="Медицина",school="Школа",kindergarten="Детский сад",
                 fitness="Фитнес-клуб",football="Футбольное поле",park="Парк",food="Кафе или ресторан")
 

@@ -21,6 +21,16 @@ npm.cmd run build --prefix frontend
 docker restart lifemap-walk
 ```
 
+## Обновление геоданных с Stage 3
+
+Для базы с готовыми маршрутами выполните один раз команды ниже по порядку, затем перезапустите контейнер карты. Сохраните локальный PBF. Повторный импорт OSM не нужен.
+
+```powershell
+docker compose run --rm --no-deps -T -e OSMIUM_POOL_THREADS=2 python python -m pipelines.extend_pilot
+docker compose run --rm --no-deps -T python python -m pipelines.access
+docker compose run --rm --no-deps -T python python -m pipelines.completeness
+```
+
 ## Повторный запуск
 
 Если контейнер `lifemap-walk` уже создан, выполните только эти команды.
@@ -49,6 +59,7 @@ docker compose run --rm --no-deps -T python python -m pipelines.download --downl
 docker compose run --rm --no-deps -T python python -m pipelines.download --download worldcover
 docker compose run --rm --no-deps -T -e OSMIUM_POOL_THREADS=2 python python -m pipelines.extract
 docker compose run --rm --no-deps -T python python -m pipelines.import_osm
+docker compose run --rm --no-deps -T -e OSMIUM_POOL_THREADS=2 python python -m pipelines.extend_pilot
 docker compose run --rm --no-deps -T python python -m pipelines.cover
 ```
 

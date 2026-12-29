@@ -18,21 +18,23 @@ try{
      turns.push(job)
      const data={answer:{intent:'clarify',question:'Что важнее?',features:[]},profile:null,relaxed:[],
        summary:null,detail:null,usage:{input:120,output:40,cached:0,usd:.001,session_usd:.002}}
-     if(job.confirmed){
+     if(job.message==='Метро'){
+       data.applied=true
+       data.profile=structuredClone(job.profile)
+       data.profile.areas=['murino']
+       data.profile.rules[0].maximum=15
+       data.answer={intent:'proposal',features:[],guidance:'Метро до 15 минут.'}
+     }else if(job.message==='Почему?'){
        const score=async path=>(await page.request.post(root+'api/scoring/'+path,{data:job.profile})).json()
        data.summary=await score('top?grouped=true&limit=3')
        data.detail=await score('cell/'+data.summary.top[0].h3)
        data.answer={intent:'explain',features:['entrance_min']}
-     }else if(job.message==='Метро'){
-       data.profile=structuredClone(job.profile)
-       data.profile.areas=['murino']
-       data.profile.rules[0].maximum=15
-       data.answer={intent:'proposal',features:[]}
      }else if(job.message==='Убрать'){
        data.profile=structuredClone(job.profile)
        data.profile.rules.shift()
        data.relaxed=['entrance_min']
-       data.answer={intent:'proposal',features:[]}
+       data.applied=true
+       data.answer={intent:'clarify',question:'Ослабить условие?',features:[]}
      }else if(job.message==='Ошибка'&&fail){fail=false;return r.fulfill({status:502})}
      else if(job.message==='Стоп'){await new Promise(resolve=>setTimeout(resolve,900))}
      else if(job.message==='Лимит')return r.fulfill({status:402})
@@ -44,28 +46,28 @@ try{
    async function send(text){await message.fill(text);await button('Отправить').click()}
    await send('Рядом')
    await page.getByText('Что важнее?').waitFor()
-   await send('Метро')
-   const apply=button('Применить и объяснить')
-   await apply.waitFor()
-   assert(turns[1].history.includes('Ассистент: Что важнее?'))
    const saved=()=>page.evaluate(()=>JSON.parse(localStorage['lifemap.v2']).profile)
    assert.equal((await saved()).rules[0].maximum,null)
-   await page.getByLabel('Важность · Метро').fill('5')
    const grid=page.waitForResponse(r=>r.url().includes('scoring/grid')&&r.request().postDataJSON().areas[0]==='murino'&&r.ok())
-   await apply.click()
+   await send('Метро')
    await grid
-   await button('Открыть место').waitFor()
-   assert(turns.at(-1).confirmed)
+   assert(turns[1].history.includes('Ассистент: Что важнее?'))
+   assert(turns[1].automatic)
    assert.equal((await saved()).rules[0].maximum,15)
-   assert.equal(turns.at(-1).profile.rules[0].weight,5)
+   await button('Вручную').click()
+   await page.getByLabel('Важность · Метро').fill('5')
+   await button('AI-ассистент').click()
+   await send('Почему?')
+   await button('Открыть место').waitFor()
+   assert.equal(turns.at(-1).profile.rules.find(r=>r.feature==='entrance_min').weight,5)
    assert(await page.locator('.scroll').evaluate(el=>el.scrollWidth<=el.clientWidth))
    await button('Открыть место').click()
    await button('Обсудить с ассистентом').click()
    await send('Убрать')
-   await apply.waitFor()
+   await page.getByText('Ослабить условие?').waitFor()
    assert(turns.at(-1).selected)
-   assert(await apply.isDisabled())
-   await button('Отменить предложение').click()
+   assert.equal((await saved()).rules.find(r=>r.feature==='entrance_min').maximum,15)
+   assert.equal(await page.locator('.chat .proposal').count(),0)
    await button('Вручную').click()
    await page.getByLabel('Важность · Метро').fill('2')
    await button('AI-ассистент').click()
@@ -78,7 +80,7 @@ try{
    await button('Обработка · Остановить').click()
    await button('Новый диалог').click()
    await send('Лимит')
-   await page.getByText(/Лимит расходов/).waitFor()
+   await page.getByText(/Ассистент на паузе/).waitFor()
    assert.deepEqual(turns.at(-1).history,[])
    assert.notEqual(turns.at(-1).session,turns[0].session)
    assert(await message.isDisabled())

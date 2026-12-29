@@ -38,7 +38,7 @@ def test_strict_schema():
 
 
 def test_all_cells():
-    assert len(REGISTRY)==32
+    assert len(REGISTRY)==34 and {"mall_min","mall_m"}<=REGISTRY.keys()
     with connect() as db,db.cursor(name="validate07") as rows:
         rows.execute("""select metrics,walks,suitability,raster_fraction,snap_m,area_m2,run
                         from walk_cell""")

@@ -66,7 +66,7 @@ def test_thirteenth_node():
 
 def test_missing_and_rounding():
     assert completeness({},None)==0
-    assert completeness({"houses":0},{"park":{"status":"UNREACHABLE"}})==3.1
+    assert completeness({"houses":0},{"park":{"status":"UNREACHABLE"}})==2.9
     info=details({"houses":1,"residential":0},None,"residential",0,None)
     assert info["residential"]["status"]=="VALID"
     assert "tiny_overlap" in info["residential"]["flags"]

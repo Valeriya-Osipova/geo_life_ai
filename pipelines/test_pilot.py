@@ -43,7 +43,8 @@ def test_crs():
 
 def test_zones():
     with connect() as db:
-        assert db.execute("""SELECT count(*),bool_and(st_isvalid(geom)) FROM pilot_zone""").fetchone()==(9,True)
+        assert db.execute("""SELECT count(*),bool_and(st_isvalid(geom)) FROM pilot_zone""").fetchone()==(25,True)
+        assert db.execute("SELECT count(*) FROM pilot_zone WHERE name LIKE '% район'").fetchone()==(18,)
         assert db.execute("""SELECT ST_Covers(b.geom,a.geom),ST_Covers(c.geom,b.geom)
             FROM pilot_zone a,pilot_zone b,pilot_zone c WHERE a.id=0 AND b.id=3000 AND c.id=5000""").fetchone()==(True,True)
         assert db.execute("""SELECT count(*) FROM pilot_object WHERE ST_IsEmpty(geom)
@@ -83,7 +84,8 @@ def test_repeat_import():
         stream=io.StringIO()
         out=csv.writer(stream)
         out.writerows(db.execute("""SELECT 'r',id,version,'zone',name,NULL,NULL,NULL,NULL,
-             encode(st_asbinary(geom),'hex') FROM public.pilot_zone WHERE id>5000"""))
+             encode(st_asbinary(geom),'hex') FROM public.pilot_zone
+             WHERE id IN (337422,1657571,2571986,1114902,1115367,1197807)"""))
         for kind,ref,geom in [('n',1,Point(30.35,59.93)),('w',2,box(30.349,59.929,30.351,59.931)),
                               ('n',3,Point(10,20))]:
             out.writerow([kind,ref,1,'pharmacy','test',None,None,None,None,geom.wkb_hex])

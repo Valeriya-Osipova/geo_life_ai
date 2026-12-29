@@ -21,11 +21,11 @@ export function Editor({options,rule,change}:{options:Metric[];rule?:Rule;change
  return <div className="criterion">
    <label className="switch"><span>{label}</span><input type="checkbox" checked={r.enabled} onChange={e=>edit({enabled:e.target.checked})}/></label>
    {r.enabled&&<>
-     <label className="slider">Важность <b>{r.weight} из 5</b>
+     <label className="slider">Важность <b>{r.weight}/5</b>
       <input type="range" min="0" max="5" aria-label={'Важность · '+label} style={{'--value':r.weight*20+'%'} as React.CSSProperties}
        value={r.weight} onChange={e=>edit({weight:Number(e.target.value)})}/></label>
      <details>
-       <summary>Условия · {m.unit}{hard?' · обязательно':''}</summary>
+       <summary>{hard?'Обязательно · '+[r.minimum!=null?'≥ '+r.minimum:'',r.maximum!=null?'≤ '+r.maximum:''].filter(Boolean).join(' · ')+' '+m.unit:'Подробнее'}</summary>
        <p>{m.limits}</p>
        {options.length>1&&<label>Показатель<select value={m.id} onChange={e=>{
          if(hard&&!window.confirm('Смена показателя сбросит заданные границы. Продолжить?'))return
