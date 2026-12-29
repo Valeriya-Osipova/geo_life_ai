@@ -121,8 +121,8 @@ def propose(profile,patch):
     data["rules"]=[r.model_dump() for r in rules]
     candidate=Profile.model_validate(data)
     validate(candidate)
-    # Even a new profile cannot silently drop a hard condition. UI requires
-    # a distinct acknowledgement of every relaxation before applying.
+    # Automatic replacement is isolated by the server before entering this tool.
+    # A model-supplied fresh flag alone cannot bypass the relaxation check.
     active={r.feature:r for r in candidate.active}
     relaxed=[]
     for r in profile.active:

@@ -15,7 +15,7 @@ from .ai_provider import CALLS, MODEL, LIMIT, Step, OpenAIResponses, enabled, le
 from .assistant_tools import Answer, Toolbox, TERRITORIES, CRITERIA, compact
 
 from .scoring import Profile
-from .commands import command,clarify,permitted,explanation
+from .commands import CHOICE,command,clarify,permitted,explanation,search_intent,subject
 from .assistant_tools import Patch
 
 router=APIRouter(prefix="/api/ai")
@@ -65,7 +65,8 @@ async def interpret(turn,provider,box,step):
                 return Answer(intent="proposal",features=[],question=None,guidance=None)
     if provider is None:
         raise HTTPException(422,"Команда требует уточнения")
-    context=dict(territories=TERRITORIES,criteria={k:v["description"] for k,v in CRITERIA.items()},
+    context=dict(profile_intent=search_intent(turn.message) if turn.automatic else None,
+                 territories=TERRITORIES,criteria={k:v["description"] for k,v in CRITERIA.items()},
                  current=compact(turn.profile),selected=bool(turn.selected),
                  recent=[clean(s) for s in turn.history],message=clean(turn.message),confirmed=turn.confirmed)
     if turn.confirmed:
@@ -117,6 +118,18 @@ async def interpret(turn,provider,box,step):
 
 
 async def run(turn:Turn,provider:Provider,*,single_call=False):
+    if turn.automatic and len(turn.history)>=2 and turn.history[-1]=="Ассистент: "+CHOICE:
+        word=turn.history[-2].removeprefix("Пользователь: ").casefold().strip(" .!")
+        decision=turn.message.casefold().strip(" .!")
+        if subject(word) and decision in ("новый","новый поиск","начать новый поиск","добавь","добавить","к текущему"):
+            prefix="Новый поиск рядом с " if "новый" in decision else "Добавь "
+            turn=turn.model_copy(update={"message":prefix+word})
+    intent=search_intent(turn.message) if turn.automatic else None
+    if intent=="replace_profile":
+        # Isolate all inputs, including the model's read-only profile tools.
+        # Nothing is published until validation and scoring both succeed.
+        turn=turn.model_copy(update=dict(profile=Profile(),history=[],selected=None,
+                                         recent_results=False,confirmed=False))
     box=Toolbox(turn)
     step=Step([],not turn.confirmed,[],turn.session)
     if single_call:
@@ -153,7 +166,8 @@ async def run(turn:Turn,provider:Provider,*,single_call=False):
                cached=sum(u.cached for u in step.usage),usd=sum(u.cost() for u in step.usage),
                session_usd=ledger.sessions.get(turn.session,0))
     show_facts=applied or turn.confirmed or answer.intent in ("explain","coverage","tradeoffs","impact")
-    return dict(answer=answer,applied=applied,profile=box.proposal if proposal else None,relaxed=box.relaxed if proposal else [],
+    return dict(answer=answer,applied=applied,profile_intent=intent if applied else None,
+                profile=box.proposal if proposal else None,relaxed=box.relaxed if proposal else [],
                 focus=box.focus if answer.intent not in ("clarify","unsupported") else None,
                 summary=box.summary if show_facts else None,detail=box.detail if show_facts else None,usage=usage)
 

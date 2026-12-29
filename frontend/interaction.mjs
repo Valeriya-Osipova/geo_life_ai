@@ -10,12 +10,20 @@ try{
   page.setDefaultTimeout(9000)
   const button=name=>page.getByRole('button',{name,exact:true})
   const saved=()=>page.evaluate(()=>JSON.parse(localStorage['lifemap.v2']).profile)
+  const settings=()=>page.evaluate(()=>JSON.parse(localStorage['lifemap.v2']))
   const shot=async label=>{
     await page.waitForTimeout(700)
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     await page.screenshot({path:'../docs/screenshots/'+label+'-'+width+'.png'})
   }
   await page.goto('http://127.0.0.1:8015/')
+  await page.waitForFunction(()=>localStorage['lifemap.v2'])
+  const initial=await settings()
+  initial.opacity=48
+  initial.saved=[{h3:'8911060607bffff',origin:[30.31,59.95],areas:['Санкт-Петербург'],nearby:null}]
+  initial.profile.rules[0].maximum=1
+  await page.evaluate(s=>localStorage.setItem('lifemap.v2',JSON.stringify(s)),initial)
+  await page.reload({waitUntil:'networkidle'})
   if(width===390)await button('Предпочтения').click()
   await button('AI-ассистент').click()
   const input=page.locator('.chat textarea')
@@ -37,6 +45,8 @@ try{
     assert.equal(response.status(),200)
     const data=await response.json()
     assert(data.applied&&data.answer.guidance&&data.usage.usd===0)
+    assert.equal(data.profile_intent,i===0?'replace_profile':'update_profile')
+    if(i===0)assert.deepEqual(data.profile.rules.map(r=>r.feature).sort(),['football_min','park_min'])
     await page.getByText(data.answer.guidance,{exact:true}).last().waitFor()
     const result=await top
     assert.equal((await result.json()).ranked,data.summary.ranked)
@@ -44,6 +54,8 @@ try{
     const frame=await grid
     assert.deepEqual(frame.request().postDataJSON(),data.profile)
     assert.deepEqual(await saved(),data.profile)
+    assert.deepEqual((await settings()).saved,initial.saved)
+    assert.equal((await settings()).opacity,48)
     assert.equal(data.profile.district,i===3||i===4?1115367:null)
     assert.deepEqual(data.profile.areas,[i<3?'murino':'spb'])
     assert(!(await page.locator('.chat').innerText()).includes('$'))
@@ -54,6 +66,8 @@ try{
   await page.waitForFunction(()=>JSON.parse(localStorage['lifemap.v2']).profile.district===1115367)
   assert.equal((await saved()).rules.find(r=>r.feature==='mall_min').weight,2)
   await button('Вручную').click()
+  assert.equal(await page.getByLabel('Максимум',{exact:true}).count(),1)
+  assert.equal(await page.getByLabel('Максимум',{exact:true}).inputValue(),'15')
   await page.locator('.group-head').filter({hasText:'Транспорт'}).click()
   await page.locator('.group-head').filter({hasText:'Повседневная'}).click()
   await page.getByLabel('Важность · Торговый центр').scrollIntoViewIfNeeded()

@@ -48,7 +48,10 @@ def test_chain(send):
         assert result["applied"] and result["answer"]["guidance"]
         p=type(BASE).model_validate(result["profile"])
         rules={r.feature:r for r in p.active}
-        assert rules["park_min"].weight==2 and "football_min" in rules
+        assert result["profile_intent"]==("replace_profile" if i==0 else "update_profile")
+        assert rules["park_min"].weight==3 and "football_min" in rules
+        if i==0:
+            assert set(rules)=={"park_min","football_min"}
         assert p.areas==(["murino"] if i<3 else ["spb"])
         assert p.district==(1115367 if i in (3,4) else None)
         if i>=1:
@@ -105,3 +108,60 @@ def test_model_scope(send,monkeypatch):
     monkeypatch.setattr(assistant,"OpenAIResponses",lambda:provider)
     assert not send("Хочу ТРК поближе")["profile"]
     assert send("Хочу ТРК поближе")["applied"]
+
+
+@pytest.mark.parametrize("message,features,area",[
+    ("Хочу жить рядом с метро и парком",["entrance_min","park_min"],None),
+    ("Подбери мне место в Мурино рядом с футбольным полем",["football_min"],"murino"),
+    ("Найди район с хорошей доступностью магазинов и торговых центров",["grocery_min","mall_min"],None),
+    ("Хочу жить в Мурино рядом с парком и футбольным полем",["park_min","football_min"],"murino"),
+])
+def test_replace_isolated(send,message,features,area):
+    from .scoring import Profile,Rule
+    old=Profile(areas=["kudrovo"],min_coverage=93,residential_only=False,
+        polygon=[[30.1,59.9],[30.4,59.9],[30.4,60.0],[30.1,59.9]],
+        rules=[*BASE.rules,Rule(feature="school_min",unit="мин",maximum=1),
+               Rule(feature="health_min",unit="мин",weight=5),
+               Rule(feature="grocery_min",unit="мин",curve="range",params=[1,3,2],weight=1)])
+    answer=send(message,old,recent_results=True,history=["Оставь школы"])
+    expected=Profile(rules=[Rule(feature=f,unit="мин",weight=3) for f in features])
+    if area:
+        expected.areas=[area]
+    assert answer["profile_intent"]=="replace_profile"
+    assert answer["profile"]==expected.model_dump()
+    expected.rules.append(Rule(feature="school_min",unit="мин",maximum=0,weight=5,enabled=False))
+    with TestClient(app) as client:
+        assert answer["summary"]==client.post("/api/scoring/top?grouped=true&limit=3",json=expected.model_dump()).json()
+    assert old.rules[0].maximum==10 and old.polygon
+
+
+def test_partial_changes(send):
+    from .scoring import Profile
+    p=Profile(areas=["murino"],rules=[*BASE.rules,dict(feature="football_min",unit="мин")])
+    for text in ["А еще добавь торговые центры","Сделай метро важнее","Убери футбольные поля",
+                 "Оставь все остальное, но измени район на Приморский"]:
+        response=send(text,p)
+        assert response["profile_intent"]=="update_profile"
+        p=Profile.model_validate(response["profile"])
+        rules={r.feature:r for r in p.rules}
+        assert rules["entrance_min"].maximum==10 and rules["park_min"]==BASE.rules[1]
+        assert "mall_min" in rules
+    assert rules["entrance_min"].weight==5 and "football_min" not in rules and p.district==1115367
+
+
+def test_ambiguous_intent(send):
+    result=send("Метро")
+    assert result["answer"]["intent"]=="clarify" and not result["applied"]
+    history=["Пользователь: Метро","Ассистент: "+result["answer"]["question"]]
+    assert len(send("Новый поиск",history=history)["profile"]["rules"])==1
+    assert len(send("Добавить",history=history)["profile"]["rules"])==2
+
+
+def test_provider_isolation(send,monkeypatch):
+    provider=Mock(call("propose_preferences_update",patch(edit("park_min"),fresh=True)),
+                  call("propose_preferences_update",patch(edit("park_min"),fresh=True)))
+    monkeypatch.setattr(assistant,"OpenAIResponses",lambda:provider)
+    result=send("Подбери мне место поближе к парку",history=["old-context"],recent_results=True)
+    assert result["applied"] and len(result["profile"]["rules"])==1
+    assert "old-context" not in provider.sent[0]
+    assert not send("Добавь парк пожалуйста")["applied"]

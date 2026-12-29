@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {Send,Square,Trash2} from 'lucide-react'
+import {Send,Square,Plus} from 'lucide-react'
 import {areaName,locationName,territories,type Catalog,type Detail,type Profile,type Saved,type Settings,type Summary,type XY} from './model'
 
 import {ru} from './ru'
@@ -15,7 +15,7 @@ const phrases={
  help:'Могу подобрать места, объяснить оценку или предложить изменения настроек.',
  clarify:'Уточните пожелания.'
 }
-type Reply={applied?:boolean;answer:{intent:keyof typeof phrases;features:string[];question:string|null;guidance:string|null};profile:Profile|null
+type Reply={applied?:boolean;profile_intent?:'replace_profile'|'update_profile';answer:{intent:keyof typeof phrases;features:string[];question:string|null;guidance:string|null};profile:Profile|null
  relaxed:string[];focus:string|null;summary:Summary|null;detail:Detail|null
  usage:{input:number;output:number;cached:number;usd:number;session_usd:number}}
 type Line={user:boolean;text:string}
@@ -27,7 +27,7 @@ export function useChat(settings:Settings,selected:string,update:(s:Partial<Sett
    if(!previous)return
    stop();display(undefined);recent.current=null
    update(previous);move({center:previous.center,zoom:previous.zoom});remember(undefined)
-   set(prev=>[...prev,{user:false,text:'Вернул прежние настройки.'}])
+   set([{user:false,text:'Вернул прежние настройки.'}])
  }
  const [enabled,enable]=useState(false)
  const [lines,set]=useState<Line[]>([])
@@ -53,6 +53,14 @@ export function useChat(settings:Settings,selected:string,update:(s:Partial<Sett
  },[profile])
  function stop(){controller.current?.abort();wait(false)}
  function clear(){stop();remember(undefined);recent.current=null;id.current='';set([]);write('');display(undefined);warn('');fail(undefined);lock(false)}
+ function startSearch(defaults:Profile){
+   clear()
+   const {template,center,zoom,metric}=settings
+   remember({profile,template,center,zoom,metric})
+   const next={...defaults,rules:[]}
+   base.current=next
+   update({profile:next,template:'empty'})
+ }
  async function send(job:Job={message:text.trim(),profile,confirmed:false},retry=false){
    if(busy||locked||!job.message)return
    const c=new AbortController()
@@ -79,7 +87,8 @@ export function useChat(settings:Settings,selected:string,update:(s:Partial<Sett
        const {template,center,zoom,metric}=settings
        remember({profile,template,center,zoom,metric})
        base.current=next
-       update({profile:next,template:'custom',metric:''})
+       update({profile:next,template:'custom'})
+       if(data.profile_intent==='replace_profile')set([{user:true,text:job.message}])
        const t=territories.find(t=>t.name===areaName(next))
        if(t&&areaName(profile)!==areaName(next)){
          const best=data.summary?.top[0]
@@ -95,7 +104,7 @@ export function useChat(settings:Settings,selected:string,update:(s:Partial<Sett
    }finally{if(!c.signal.aborted)wait(false)}
  }
  return {enabled,lines,text,write,busy,error,failed,locked,reply:result?.base===profile?result.data:undefined,
-   clear,send,stop,undo,previous}
+   clear,startSearch,send,stop,undo,previous}
 }
 
 type Props={catalog:Catalog;settings:Settings;update:(p:Partial<Settings>)=>void;chat:ReturnType<typeof useChat>
@@ -108,7 +117,7 @@ export function Chat(props:Props){
  const last=useRef<HTMLDivElement>(null)
  useEffect(()=>{last.current?.scrollIntoView({block:'start'})},[c.lines,c.error,c.busy])
  return <section className="assistant chat">
-   <button className="link" onClick={c.clear}><Trash2/>Новый диалог</button>
+   <button className="link" onClick={()=>c.startSearch(catalog.defaults)}><Plus/>Новый поиск</button>
    <small>Не указывайте личные данные. Текст может передаваться OpenAI.</small>
    {!c.lines.length&&['Хочу жить в Мурино рядом с парком','Добавь торговые центры','До метро не больше 15 минут'].map(q=>
      <button className="starter" key={q} onClick={()=>c.write(q)}>{q}</button>)}
