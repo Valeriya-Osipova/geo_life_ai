@@ -9,7 +9,8 @@ from .ai_provider import Ledger
 from fastapi import HTTPException
 
 
-def test_budget_survives_restart(tmp_path):
+def test_budget_survives_restart(tmp_path,monkeypatch):
+    monkeypatch.setattr(ai_provider,"ATTEMPT_LIMIT",2)
     path=tmp_path/"usage.json"
     first=Ledger(path)
     first.start("s")
@@ -19,6 +20,26 @@ def test_budget_survives_restart(tmp_path):
     second.reserve("s",.01)
     with pytest.raises(HTTPException) as error:
         Ledger(path).reserve("s",.01)
+    assert error.value.status_code==402
+
+
+def test_ten_more_turns(tmp_path,monkeypatch):
+    path=tmp_path/"usage.json"
+    monkeypatch.setattr(ai_provider,"ATTEMPT_LIMIT",32)
+    monkeypatch.setattr(ai_provider,"SESSION_LIMIT",.25)
+    meter=Ledger(path)
+    meter.start("old")
+    for _ in range(2):
+        meter.reserve("old",.003)
+    meter=Ledger(path)
+    for _ in range(10):
+        meter.start("new")
+        for _ in range(3):
+            meter.reserve("new",.015)
+            meter.charge("new",-.012)
+    assert meter.attempts==32 and meter.total==pytest.approx(.096)
+    with pytest.raises(HTTPException) as error:
+        Ledger(path).reserve("new",.001)
     assert error.value.status_code==402
 
 

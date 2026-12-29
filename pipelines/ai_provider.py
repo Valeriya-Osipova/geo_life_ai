@@ -32,6 +32,7 @@ CALLS=setting("CALLS",3,4,int)
 OUTPUT=setting("OUTPUT",800,1600,int)
 LIMIT=setting("BUDGET",.25,100)
 SESSION_LIMIT=setting("SESSION_LIMIT",.08,100)
+ATTEMPT_LIMIT=setting("ATTEMPT_LIMIT",2,1000,int)
 
 
 def enabled():
@@ -93,8 +94,8 @@ class Ledger:
 
     def reserve(self,sid,usd):
         # A previous in-memory balance cannot be reconstructed from access logs.
-        # Enforce the separately approved two-call ceiling until reconciliation.
-        if self.path and self.previous is None and self.attempts>=2:
+        # Count all attempts since migration, including retries and past calls.
+        if self.path and self.previous is None and self.attempts>=ATTEMPT_LIMIT:
             raise HTTPException(402,"Нужна сверка расходов")
         if self.total+usd+(self.previous or 0)>LIMIT or self.sessions[sid]+usd>SESSION_LIMIT:
             raise HTTPException(402,"Недостаточно бюджета AI")
