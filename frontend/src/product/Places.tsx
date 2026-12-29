@@ -32,13 +32,14 @@ export function List({items,go,...p}:Props&{items:(Result|Saved)[];go:(s:Saved)=
   <button className="link" onClick={()=>go(item)}>На карте <ArrowRight/></button>
  </section>)}</>
 }
-export function Card({item,catalog,close,metric,...props}:Props&{item:Detail;close:()=>void;metric:string}){
+export function Card({item,catalog,close,metric,ask,...props}:Props&{item:Detail;close:()=>void;metric:string;ask?:()=>void}){
  const required=item.criteria.filter(c=>c.check)
  return <article className="detail pop" aria-label="Карточка территории" key={item.h3}>
   <div className="place-head"><h2>{locationName(item)}</h2><Save item={item} {...props}/><button aria-label="Закрыть карточку" onClick={close}><X/></button></div>
   <small>{item.nearby?'Ориентир рядом · ':''}{item.areas.join(', ')}</small>
   <div className="points"><b>{ru.number(item.score)} / 100</b>Полнота {item.coverage==null?'—':ru.number(item.coverage)+'%'}</div>
   <h4>{ru.status[item.status]}</h4>
+  {ask&&<button className="link" onClick={ask}>Обсудить с ассистентом</button>}
   <p>{!required.length?'Нет обязательных условий':item.required==='passed'?'Все обязательные условия выполнены':'Проверьте условия ниже'}</p>
   {metric&&<p>{catalog.criteria[metric].label} · {item.values[metric]==null?ru.reasons[item.reasons[metric]]||'Нет данных':
     ru.number(item.values[metric])+' '+catalog.criteria[metric].unit}</p>}

@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 export async function request<T>(path:string,signal:AbortSignal,body?:unknown):Promise<T>{
- const res=await fetch('/api/'+path,{signal,...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})})
+ const res=await fetch('/api/'+path,{signal,cache:'no-store',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})})
  if(!res.ok){
    if(res.status===422)throw Error('Проверьте границы условий и область поиска.')
    if(res.status===404)throw Error('Место вне выбранной области или фильтра жилья.')

@@ -74,8 +74,8 @@ class Preferences(Contract):
         return self
 
 
-class AIProvider(Protocol):
-    def interpret(self, text: str) -> Preferences: ...
+class AIProvider[Request, Response](Protocol):
+    def interpret(self, text: Request) -> Response: ...
 
 
 def strict_preferences_schema() -> dict:

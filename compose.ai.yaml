@@ -1,0 +1,12 @@
+# Only for the explicitly approved API server. Never include in test or ETL runs.
+services:
+  python:
+    environment:
+      LIFEMAP_AI_ENABLED: ${LIFEMAP_AI_ENABLED:-0}
+      LIFEMAP_AI_REGION_APPROVED: ${LIFEMAP_AI_REGION_APPROVED:-0}
+      LIFEMAP_AI_MODEL: ${LIFEMAP_AI_MODEL:-gpt-5.4-mini}
+      LIFEMAP_AI_BUDGET: ${LIFEMAP_AI_BUDGET:-0.25}
+      LIFEMAP_AI_SESSION_LIMIT: ${LIFEMAP_AI_SESSION_LIMIT:-0.08}
+      LIFEMAP_AI_CALLS: ${LIFEMAP_AI_CALLS:-3}
+      LIFEMAP_AI_OUTPUT: ${LIFEMAP_AI_OUTPUT:-800}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}

@@ -6,7 +6,7 @@ import {useRequest} from './client'
 const icons=[TrainFront,ShoppingBag,Bike,Trees,GraduationCap,HeartPulse,Building2]
 type Props={catalog:Catalog;settings:Settings;update:(p:Partial<Settings>)=>void}
 
-function Editor({options,rule,change}:{options:Metric[];rule?:Rule;change:(r:Rule)=>void}){
+export function Editor({options,rule,change}:{options:Metric[];rule?:Rule;change:(r:Rule)=>void}){
  const m=options.find(o=>o.id===rule?.feature)||options[0]
  const r=rule||{...makeRule(m),enabled:false}
  const edit=(patch:Partial<Rule>)=>change({...r,...patch})
@@ -91,16 +91,16 @@ export function Assistant({settings,catalog}:Props){
  }}>('scoring/validate',settings.profile,0,0)
  const preview=response.data?.preview
  return <section className="assistant">
-   <h3><Sparkles/> AI-ассистент</h3>
-   <Message text="Ассистент пока не подключён. Вы можете настроить критерии вручную. Текст никуда не отправляется."/>
-   <p>Здесь можно будет описать идеальное место, уточнить пожелания, изменить настройки и задать вопросы о результатах.</p>
-   <h3>Ваши предпочтения</h3>
+   <h3><Sparkles/> Ассистент выключен</h3>
+   <Message text="Настройте критерии во вкладке «Вручную»."/>
+   <details><summary>Ваши предпочтения</summary>
    {response.error&&<p>{response.error}</p>}
    {preview===null&&<p>Пока нет выбранных критериев.</p>}
    {preview?.preferences.map(r=><p key={r.feature}>{catalog.criteria[r.feature].label} · {r.direction==='maximize'?'больше':'меньше'} · вес {r.weight}</p>)}
    {preview?.constraints.map(r=><p key={r.feature+r.op}>{catalog.criteria[r.feature].label} {r.op==='gte'?'≥':'≤'} {r.value} {r.unit}</p>)}
    {preview?.unsupported.map(k=><p key={k}>{catalog.criteria[k].label} · цель доступна только в ручном режиме</p>)}
-   <textarea disabled aria-label="Сообщение ассистенту" placeholder="Опишите идеальное место…"/>
+   </details>
+   <textarea disabled aria-label="Сообщение ассистенту" placeholder="Что важно рядом с домом?"/>
    <button disabled><Send/> Отправить</button>
  </section>
 }

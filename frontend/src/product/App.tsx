@@ -8,6 +8,7 @@ import {defaults,restore,storageKey,allAreas,areaName,territories,type Settings,
 import {request,useRequest} from './client'
 import {ComfortMap} from './ComfortMap'
 import {Preferences,Assistant} from './Preferences'
+import {Chat,useChat} from './Chat'
 import {Card,List} from './Places'
 
 const panels={prefs:'Предпочтения',best:'Лучшие места',saved:'Избранное',settings:'Настройки',help:'Как это работает'}
@@ -32,6 +33,7 @@ function Workspace({catalog}:{catalog:Catalog}){
  const [storageFault,fault]=useState(false)
  const scroll=useRef<HTMLDivElement>(null)
  const {profile,saved}=s
+ const chat=useChat(profile,selected)
  const top=useRequest<Summary>('scoring/top?grouped=true&limit=6',profile,retry)
  const detail=useRequest<Detail>(selected?'scoring/cell/'+selected:'',profile,retry,60)
  const again=()=>bump(v=>v+1)
@@ -40,7 +42,7 @@ function Workspace({catalog}:{catalog:Catalog}){
    set(prev=>({...prev,...patch}))
  }
  function show(p:Panel){
-   setPanel(p);expand(true);menu(false);pick('');setAI(false);scroll.current?.scrollTo(0,0)
+   setPanel(p);expand(true);menu(false);if(p!=='prefs')pick('');setAI(false);scroll.current?.scrollTo(0,0)
  }
  function focus(h:string){
    pick(h);menu(false)
@@ -107,7 +109,7 @@ function Workspace({catalog}:{catalog:Catalog}){
      {panel==='prefs'&&<div className="tabs"><button aria-pressed={!ai} onClick={()=>setAI(false)}><SlidersHorizontal/>Вручную</button>
        <button aria-pressed={ai} onClick={()=>setAI(true)}><Sparkles/>AI-ассистент</button></div>}
      <div className="scroll" ref={scroll}>
-       {panel==='prefs'&&(ai?<Assistant {...common}/>:<Preferences {...common}/>)}
+       {panel==='prefs'&&(ai?chat.enabled?<Chat {...common} chat={chat} go={go} move={move}/>:<Assistant {...common}/>:<Preferences {...common}/>)}
        {panel==='best'&&<>
          <p>{top.pending?'Обновляем рекомендации…':data?.ranked?'Подходит '+data.ranked.toLocaleString('ru')+' из '+data.total.toLocaleString('ru')+' ячеек. Показываем места на расстоянии друг от друга.':top.error||reason}</p>
          {data&&<List {...cards} items={data.top} go={go}/>}
@@ -120,7 +122,7 @@ function Workspace({catalog}:{catalog:Catalog}){
          <label>Минимальная полнота · {profile.min_coverage}%<input type="range" min="0" max="100" step="5" value={profile.min_coverage} onChange={e=>update({profile:{...profile,min_coverage:Number(e.target.value)}})}/></label>
          <p>Это доля доступных данных с учётом весов. По умолчанию порог равен 80%.</p>
          <button className="link" onClick={()=>{if(confirm('Сбросить настройки и избранное на этом устройстве?')){
-           const d=defaults(catalog);set(d);move({center:d.center,zoom:d.zoom});show('prefs');warn('')
+           const d=defaults(catalog);chat.clear();pick('');set(d);move({center:d.center,zoom:d.zoom});show('prefs');warn('')
          }}}>Сбросить настройки и избранное</button>
        </div>}
        {panel==='help'&&<>
@@ -135,7 +137,8 @@ function Workspace({catalog}:{catalog:Catalog}){
     </aside>}
     <ComfortMap {...common} criteria={catalog.criteria} selected={selected} pick={focus} drawing={drawing} finish={finish} jump={jump} retry={retry} again={again}/>
     {!open&&!drawing&&!selected&&<button className="expand pop" onClick={()=>show('prefs')}><Settings2/>Предпочтения</button>}
-    {selected&&detail.data&&<Card {...cards} item={detail.data} close={()=>pick('')} metric={s.metric}/>}
+    {selected&&detail.data&&!(ai&&open&&matchMedia('(max-width: 760px)').matches)&&<Card {...cards} item={detail.data} close={()=>pick('')} metric={s.metric}
+      ask={chat.enabled?()=>{show('prefs');setAI(true)}:undefined}/>}
     {selected&&detail.error&&<div className="detail pop">{detail.error}<button onClick={()=>pick('')} aria-label="Закрыть карточку"><X/></button><button onClick={again}>Повторить</button></div>}
     {(!online||warning||top.error||storageFault)&&<div className="toast pop" role="alert">
       {!online?'Нет соединения':warning||top.error||'Браузер заблокировал сохранение'}

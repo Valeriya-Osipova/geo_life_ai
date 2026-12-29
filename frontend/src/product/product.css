@@ -115,3 +115,17 @@ details label{display:block;margin:6px 0 0}details p{font-size:12px}
 .map-tools button:focus-visible,.metric button:focus-visible{outline-offset:0}
 .map-status button{flex-shrink:0}
 .score-card,.detail{scrollbar-width:thin}
+.chat{overflow-wrap:anywhere;font-size:14px}
+.chat .link,.chat .starter{min-height:44px;text-align:left;gap:8px}
+.chat .starter,.chat .bubble,.chat .proposal{border-radius:14px;padding:12px;margin:8px 0}
+.chat .starter{width:100%;border:1px solid var(--line);color:var(--green);justify-content:flex-start}
+.chat .bubble,.chat .starter:hover{background:#eff6f2}
+.chat .mine{margin-left:18px;background:var(--green);color:white}
+.chat .proposal{border:1px solid #9ecab8}
+.chat .criterion{padding:0}
+.chat form{margin-top:12px}
+.chat .primary{margin-top:8px;justify-content:center}
+.chat small{display:block;color:#465953}
+.chat button:disabled{opacity:.6;cursor:not-allowed}
+.assistant>details{margin:12px 0}
+.assistant>details>summary{cursor:pointer;color:var(--green);font-size:13px;padding:8px 0}
